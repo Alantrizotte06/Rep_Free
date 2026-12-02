@@ -1,0 +1,15 @@
+{
+  "name": "site-institucional",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Site Empresa — React (Vite) + API Express/SQLite",
+  "scripts": {
+    "install:all": "npm install --prefix backend && npm install --prefix frontend",
+    "dev": "node scripts/dev.mjs",
+    "build": "npm run build --prefix frontend",
+    "start": "npm start --prefix backend"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}
