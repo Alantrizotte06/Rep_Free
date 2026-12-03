@@ -7,7 +7,7 @@ import main from "./tailwind.main.config.js";
 /** @type {import("tailwindcss").Config} */
 export default {
   ...main,
-  content: ["./src/components/Header.jsx"],
+  content: ["./src/components/Header.jsx", "./src/components/ThemeToggle.jsx"],
   important: "#site-header",
   corePlugins: { preflight: false },
 };

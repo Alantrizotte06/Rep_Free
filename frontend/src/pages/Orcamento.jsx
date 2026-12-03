@@ -20,7 +20,7 @@ const FILTROS_PERFIL = [
 const FILTER_ACTIVE = "filter-btn active px-2.5 py-1 rounded text-body-sm font-semibold transition-colors";
 const FILTER_IDLE =
   "filter-btn px-2.5 py-1 rounded text-body-sm text-on-surface-variant hover:text-on-surface transition-colors";
-const UNIT_ACTIVE = "px-2.5 py-0.5 rounded bg-white text-primary font-bold shadow-sm";
+const UNIT_ACTIVE = "px-2.5 py-0.5 rounded bg-surface-card text-primary font-bold shadow-sm";
 const UNIT_IDLE = "px-2.5 py-0.5 rounded text-on-surface-variant font-medium";
 
 const STATUS_INICIAL = {
@@ -864,7 +864,7 @@ export default function Orcamento() {
                           data-item-id={item.id}
                         >
                           <div className="flex items-start gap-3">
-                            <div className="w-10 h-10 rounded-md bg-white border border-border-subtle flex items-center justify-center shrink-0 text-primary-container font-headline-sm font-bold text-sm">
+                            <div className="w-10 h-10 rounded-md bg-surface-card border border-border-subtle flex items-center justify-center shrink-0 text-primary-container font-headline-sm font-bold text-sm">
                               #{pad2(index + 1)}
                             </div>
                             <div>
@@ -1007,7 +1007,7 @@ export default function Orcamento() {
                         >
                           <div className="flex items-center justify-between mb-1">
                             <span
-                              className="font-label-code text-[11px] font-bold text-primary-container bg-white px-1.5 py-0.5 rounded border border-border-subtle"
+                              className="font-label-code text-[11px] font-bold text-primary-container bg-surface-card px-1.5 py-0.5 rounded border border-border-subtle"
                             >
                               S01-R
                             </span>
@@ -1068,7 +1068,7 @@ export default function Orcamento() {
                         >
                           <div className="flex items-center justify-between mb-1">
                             <span
-                              className="font-label-code text-[11px] font-bold text-primary-container bg-white px-1.5 py-0.5 rounded border border-border-subtle"
+                              className="font-label-code text-[11px] font-bold text-primary-container bg-surface-card px-1.5 py-0.5 rounded border border-border-subtle"
                             >
                               K01-P
                             </span>
@@ -1123,7 +1123,7 @@ export default function Orcamento() {
                         >
                           <div className="flex items-center justify-between mb-1">
                             <span
-                              className="font-label-code text-[11px] font-bold text-primary-container bg-white px-1.5 py-0.5 rounded border border-border-subtle"
+                              className="font-label-code text-[11px] font-bold text-primary-container bg-surface-card px-1.5 py-0.5 rounded border border-border-subtle"
                             >
                               A01-A
                             </span>
@@ -1171,7 +1171,7 @@ export default function Orcamento() {
                         >
                           <div className="flex items-center justify-between mb-1">
                             <span
-                              className="font-label-code text-[11px] font-bold text-primary-container bg-white px-1.5 py-0.5 rounded border border-border-subtle"
+                              className="font-label-code text-[11px] font-bold text-primary-container bg-surface-card px-1.5 py-0.5 rounded border border-border-subtle"
                             >
                               R01-R
                             </span>
@@ -1226,7 +1226,7 @@ export default function Orcamento() {
                         >
                           <div className="flex items-center justify-between mb-1">
                             <span
-                              className="font-label-code text-[11px] font-bold text-primary-container bg-white px-1.5 py-0.5 rounded border border-border-subtle"
+                              className="font-label-code text-[11px] font-bold text-primary-container bg-surface-card px-1.5 py-0.5 rounded border border-border-subtle"
                             >
                               AS-568
                             </span>
@@ -1284,7 +1284,7 @@ export default function Orcamento() {
                         >
                           <div className="flex items-center justify-between mb-1">
                             <span
-                              className="font-label-code text-[11px] font-bold text-primary-container bg-white px-1.5 py-0.5 rounded border border-border-subtle"
+                              className="font-label-code text-[11px] font-bold text-primary-container bg-surface-card px-1.5 py-0.5 rounded border border-border-subtle"
                             >
                               F01-G
                             </span>
@@ -1386,7 +1386,7 @@ export default function Orcamento() {
                           </label>
                           {" "}
                           <input
-                            className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle font-label-code text-body-sm text-on-surface focus:bg-white focus:border-primary-container focus:outline-none"
+                            className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle font-label-code text-body-sm text-on-surface focus:bg-surface-card focus:border-primary-container focus:outline-none"
                             id="item-din"
                             value={itemForm.din}
                             onChange={(e) => setItemField("din", e.target.value)}
@@ -1408,7 +1408,7 @@ export default function Orcamento() {
                           </label>
                           {" "}
                           <input
-                            className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle font-label-code text-body-sm text-on-surface focus:bg-white focus:border-primary-container focus:outline-none"
+                            className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle font-label-code text-body-sm text-on-surface focus:bg-surface-card focus:border-primary-container focus:outline-none"
                             id="item-dout"
                             value={itemForm.dout}
                             onChange={(e) => setItemField("dout", e.target.value)}
@@ -1430,7 +1430,7 @@ export default function Orcamento() {
                           </label>
                           {" "}
                           <input
-                            className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle font-label-code text-body-sm text-on-surface focus:bg-white focus:border-primary-container focus:outline-none"
+                            className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle font-label-code text-body-sm text-on-surface focus:bg-surface-card focus:border-primary-container focus:outline-none"
                             id="item-h"
                             value={itemForm.h}
                             onChange={(e) => setItemField("h", e.target.value)}
@@ -1451,7 +1451,7 @@ export default function Orcamento() {
                           Material / Elastômero Recomendado:
                         </label>
                         <select
-                          className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle font-body-sm text-body-sm text-on-surface focus:bg-white focus:border-primary-container focus:outline-none"
+                          className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle font-body-sm text-body-sm text-on-surface focus:bg-surface-card focus:border-primary-container focus:outline-none"
                           id="item-mat"
                           value={itemForm.mat}
                           onChange={(e) => setItemField("mat", e.target.value)}
@@ -1485,7 +1485,7 @@ export default function Orcamento() {
                         </label>
                         {" "}
                         <input
-                          className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle font-label-code text-body-sm text-on-surface focus:bg-white focus:border-primary-container focus:outline-none"
+                          className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle font-label-code text-body-sm text-on-surface focus:bg-surface-card focus:border-primary-container focus:outline-none"
                           id="item-qty"
                           value={itemForm.qty}
                           onChange={(e) => setItemField("qty", e.target.value)}
@@ -1554,7 +1554,7 @@ export default function Orcamento() {
                         </label>
                         {" "}
                         <input
-                          className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle text-body-sm text-on-surface focus:bg-white focus:outline-none"
+                          className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle text-body-sm text-on-surface focus:bg-surface-card focus:outline-none"
                           id="geral-pressao"
                           value={geral.pressao}
                           onChange={(e) => setGeralField("pressao", e.target.value)}
@@ -1571,7 +1571,7 @@ export default function Orcamento() {
                         </label>
                         {" "}
                         <input
-                          className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle text-body-sm text-on-surface focus:bg-white focus:outline-none"
+                          className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle text-body-sm text-on-surface focus:bg-surface-card focus:outline-none"
                           id="geral-temp"
                           value={geral.temperatura}
                           onChange={(e) => setGeralField("temperatura", e.target.value)}
@@ -1588,7 +1588,7 @@ export default function Orcamento() {
                         </label>
                         {" "}
                         <input
-                          className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle text-body-sm text-on-surface focus:bg-white focus:outline-none"
+                          className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle text-body-sm text-on-surface focus:bg-surface-card focus:outline-none"
                           id="geral-fluido"
                           value={geral.fluido}
                           onChange={(e) => setGeralField("fluido", e.target.value)}
@@ -1746,7 +1746,7 @@ export default function Orcamento() {
                         </label>
                         {" "}
                         <input
-                          className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle text-body-sm text-on-surface focus:bg-white focus:outline-none"
+                          className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle text-body-sm text-on-surface focus:bg-surface-card focus:outline-none"
                           id="cli-empresa"
                           ref={empresaRef}
                           value={cliente.empresa}
@@ -1765,7 +1765,7 @@ export default function Orcamento() {
                         </label>
                         {" "}
                         <input
-                          className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle text-body-sm text-on-surface focus:bg-white focus:outline-none"
+                          className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle text-body-sm text-on-surface focus:bg-surface-card focus:outline-none"
                           id="cli-nome"
                                                     value={cliente.nome}
                           onChange={(e) => setClienteField("nome", e.target.value)}
@@ -1783,7 +1783,7 @@ export default function Orcamento() {
                         </label>
                         {" "}
                         <input
-                          className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle text-body-sm text-on-surface focus:bg-white focus:outline-none"
+                          className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle text-body-sm text-on-surface focus:bg-surface-card focus:outline-none"
                           id="cli-email"
                                                     value={cliente.email}
                           onChange={(e) => setClienteField("email", e.target.value)}
@@ -1801,7 +1801,7 @@ export default function Orcamento() {
                         </label>
                         {" "}
                         <input
-                          className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle text-body-sm text-on-surface focus:bg-white focus:outline-none"
+                          className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle text-body-sm text-on-surface focus:bg-surface-card focus:outline-none"
                           id="cli-tel"
                                                     value={cliente.telefone}
                           onChange={(e) => setClienteField("telefone", e.target.value)}
@@ -2035,7 +2035,7 @@ export default function Orcamento() {
                     className="bg-surface-slate/80 p-3 sm:p-4 flex justify-center items-start overflow-hidden"
                   >
                     <div
-                      className="w-full bg-white rounded border border-border-subtle shadow-md font-body-sm text-on-surface text-[11px] p-4 space-y-3 relative"
+                      className="theme-light w-full bg-white rounded border border-border-subtle shadow-md font-body-sm text-on-surface text-[11px] p-4 space-y-3 relative"
                       id="proforma-a4-sheet"
                       ref={sheetRef}
                     >
@@ -2217,7 +2217,7 @@ export default function Orcamento() {
             style={{ transform: `scale(${zoom.toFixed(1)})` }}
           >
             <div
-              className="w-[210mm] max-w-full bg-white text-on-surface rounded shadow-2xl p-8 border border-border-precision space-y-4 text-xs font-body-sm"
+              className="theme-light w-[210mm] max-w-full bg-white text-on-surface rounded shadow-2xl p-8 border border-border-precision space-y-4 text-xs font-body-sm"
               id="modal-proforma-cloned-sheet"
             >
               {modalAberto && <ProformaContent {...proforma} />}

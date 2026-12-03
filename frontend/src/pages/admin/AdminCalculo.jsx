@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import usePageMeta from "../../hooks/usePageMeta";
 import { adminApi } from "../../lib/api";
+import ThemeToggle from "../../components/ThemeToggle";
 
 const CHAVE_TOKEN = "admin-token";
 const brl = (v) => (v == null ? "—" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
@@ -51,10 +52,10 @@ const CAMPOS_PERFIL = [
 ];
 
 const input =
-  "w-full rounded-md border border-border-precision bg-white px-2 py-2 sm:py-1.5 text-base sm:text-sm text-on-surface focus:border-secondary focus:ring-secondary";
+  "w-full rounded-md border border-border-precision bg-surface-card px-2 py-2 sm:py-1.5 text-base sm:text-sm text-on-surface focus:border-secondary focus:ring-secondary";
 const botao = "px-3 py-2 sm:py-1.5 rounded-md text-sm font-semibold transition-colors disabled:opacity-50";
 const botaoPrimario = `${botao} bg-primary text-white hover:bg-primary-container`;
-const botaoSecundario = `${botao} border border-border-precision bg-white text-on-surface hover:bg-surface-container`;
+const botaoSecundario = `${botao} border border-border-precision bg-surface-card text-on-surface hover:bg-surface-container`;
 
 function Card({ titulo, children, extra }) {
   return (
@@ -587,9 +588,12 @@ export default function AdminCalculo() {
             )}
           </p>
         </div>
-        <button type="button" className={`${botaoSecundario} shrink-0`} onClick={sair}>
-          Sair
-        </button>
+        <div className="flex items-center gap-1 shrink-0">
+          <ThemeToggle />
+          <button type="button" className={botaoSecundario} onClick={sair}>
+            Sair
+          </button>
+        </div>
       </header>
       <nav className="flex gap-1 border-b border-border-subtle overflow-x-auto">
         {ABAS.map(([id, rotulo]) => (

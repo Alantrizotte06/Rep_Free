@@ -1,7 +1,9 @@
 // CSS próprio de cada página HTML original (blocos <style>), aplicado sem passar pelo Tailwind
 // para manter exatamente o mesmo comportamento de cascata (inclusive o @layer nativo).
+// O CSS do tema claro/escuro (variáveis de cor) vem antes, nas duas versões.
+import { temaCss } from "./theme";
 
-export const mainExtraCss = `
+export const mainExtraCss = `${temaCss}
       @layer base {
         html,
         body {
@@ -23,7 +25,7 @@ export const mainExtraCss = `
       }
 `;
 
-export const orcamentoExtraCss = `
+export const orcamentoExtraCss = `${temaCss}
       @layer base {
         html,
         body {

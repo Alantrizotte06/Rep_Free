@@ -1,5 +1,6 @@
 // Config Tailwind das páginas Início, Sobre, Produtos, Usinagem e Contato
 // (idêntica à usada via CDN nas páginas HTML originais).
+import { comTema, coresTextoMarca } from "./src/styles/theme.js";
 /** @type {import("tailwindcss").Config} */
 export default {
   content: [
@@ -10,7 +11,7 @@ export default {
   darkMode: "class",
   theme: {
     extend: {
-      colors: {
+      colors: comTema({
         "tertiary-fixed-dim": "#80d5cb",
         "primary-fixed": "#b8efcd",
         "tertiary-container": "#004a44",
@@ -66,7 +67,9 @@ export default {
         "surface-container-lowest": "#ffffff",
         "primary-fixed-dim": "#9dd2b2",
         "on-error": "#ffffff",
-      },
+      }),
+      textColor: coresTextoMarca,
+      borderColor: coresTextoMarca,
       borderRadius: {
         DEFAULT: "0.125rem",
         lg: "0.25rem",

@@ -21,6 +21,14 @@
       href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap"
       rel="stylesheet"
     />
+    <script>
+      // Aplica o tema salvo (ou o do sistema) antes do primeiro desenho, sem "piscar" claro.
+      try {
+        var tema = localStorage.getItem("tema");
+        if (tema === "escuro" || (!tema && matchMedia("(prefers-color-scheme: dark)").matches))
+          document.documentElement.classList.add("dark");
+      } catch (e) {}
+    </script>
     <!-- CSS da página atual (trocado pelo React conforme a rota) -->
     <style id="page-extra-css"></style>
     <style id="page-tailwind-css"></style>

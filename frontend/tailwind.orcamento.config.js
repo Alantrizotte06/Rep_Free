@@ -1,4 +1,5 @@
 // Config Tailwind da página de Orçamento (idêntica à original, com plugins forms e container-queries).
+import { comTema, coresTextoMarca } from "./src/styles/theme.js";
 import forms from "@tailwindcss/forms";
 import containerQueries from "@tailwindcss/container-queries";
 
@@ -8,12 +9,13 @@ export default {
     "./src/pages/Orcamento.jsx",
     "./src/components/FooterOrcamento.jsx",
     "./src/pages/admin/**/*.jsx",
+    "./src/components/ThemeToggle.jsx",
   ],
   plugins: [forms, containerQueries],
   darkMode: "class",
   theme: {
     extend: {
-      colors: {
+      colors: comTema({
         primary: "#00321e",
         "primary-container": "#154a32",
         "on-primary-container": "#84b99a",
@@ -37,7 +39,9 @@ export default {
         "urgent-red": "#dc2626",
         "error-container": "#ffdad6",
         "on-error-container": "#93000a",
-      },
+      }),
+      textColor: coresTextoMarca,
+      borderColor: coresTextoMarca,
       fontFamily: {
         "headline-lg": ["Space Grotesk", "sans-serif"],
         "headline-sm": ["Space Grotesk", "sans-serif"],

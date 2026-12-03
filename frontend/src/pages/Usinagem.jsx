@@ -1600,7 +1600,7 @@ export default function Usinagem() {
                       </label>
                       {" "}
                       <input
-                        className="w-full h-11 px-3 bg-surface-slate rounded font-body-md text-body-md text-on-surface focus:outline-none focus:bg-white transition-all shadow-inner"
+                        className="w-full h-11 px-3 bg-surface-slate rounded font-body-md text-body-md text-on-surface focus:outline-none focus:bg-surface-card transition-all shadow-inner"
                         id="client-name"
                         placeholder="Engenheiro / Comprador"
                         required
@@ -1616,7 +1616,7 @@ export default function Usinagem() {
                       </label>
                       {" "}
                       <input
-                        className="w-full h-11 px-3 bg-surface-slate rounded font-body-md text-body-md text-on-surface focus:outline-none focus:bg-white transition-all shadow-inner"
+                        className="w-full h-11 px-3 bg-surface-slate rounded font-body-md text-body-md text-on-surface focus:outline-none focus:bg-surface-card transition-all shadow-inner"
                         id="client-company"
                         placeholder="Razão Social ou Nome Fantasia"
                         required
@@ -1634,7 +1634,7 @@ export default function Usinagem() {
                       </label>
                       {" "}
                       <input
-                        className="w-full h-11 px-3 bg-surface-slate rounded font-body-md text-body-md text-on-surface focus:outline-none focus:bg-white transition-all shadow-inner"
+                        className="w-full h-11 px-3 bg-surface-slate rounded font-body-md text-body-md text-on-surface focus:outline-none focus:bg-surface-card transition-all shadow-inner"
                         id="client-email"
                         placeholder="contato@industria.com.br"
                         required
@@ -1650,7 +1650,7 @@ export default function Usinagem() {
                       </label>
                       {" "}
                       <input
-                        className="w-full h-11 px-3 bg-surface-slate rounded font-body-md text-body-md text-on-surface focus:outline-none focus:bg-white transition-all shadow-inner"
+                        className="w-full h-11 px-3 bg-surface-slate rounded font-body-md text-body-md text-on-surface focus:outline-none focus:bg-surface-card transition-all shadow-inner"
                         id="client-phone"
                         placeholder="(00) 00000-0000"
                         required
@@ -1684,7 +1684,7 @@ export default function Usinagem() {
                         </label>
                         {" "}
                         <input
-                          className="w-full h-10 px-2 bg-white rounded font-body-md text-body-sm text-on-surface focus:outline-none shadow-sm"
+                          className="w-full h-10 px-2 bg-surface-card rounded font-body-md text-body-sm text-on-surface focus:outline-none shadow-sm"
                           id="dim-internal"
                           placeholder="Ex: 50.0"
                           type="text"
@@ -1699,7 +1699,7 @@ export default function Usinagem() {
                         </label>
                         {" "}
                         <input
-                          className="w-full h-10 px-2 bg-white rounded font-body-md text-body-sm text-on-surface focus:outline-none shadow-sm"
+                          className="w-full h-10 px-2 bg-surface-card rounded font-body-md text-body-sm text-on-surface focus:outline-none shadow-sm"
                           id="dim-external"
                           placeholder="Ex: 65.0"
                           type="text"
@@ -1714,7 +1714,7 @@ export default function Usinagem() {
                         </label>
                         {" "}
                         <input
-                          className="w-full h-10 px-2 bg-white rounded font-body-md text-body-sm text-on-surface focus:outline-none shadow-sm"
+                          className="w-full h-10 px-2 bg-surface-card rounded font-body-md text-body-sm text-on-surface focus:outline-none shadow-sm"
                           id="dim-height"
                           placeholder="Ex: 10.5"
                           type="text"

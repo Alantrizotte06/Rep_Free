@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import ThemeToggle from "./ThemeToggle";
 
 const LINKS = [
   ["/", "inicio", "Início"],
@@ -88,6 +89,8 @@ export default function Header() {
               WhatsApp
             </span>
           </a>
+          {/* No celular o botão de tema fica dentro do menu (falta espaço na barra). */}
+          <ThemeToggle className="hidden sm:inline-flex" />
           <button
             type="button"
             className="xl:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-primary hover:bg-surface-container transition-colors"
@@ -126,6 +129,9 @@ export default function Header() {
                 </li>
               );
             })}
+            <li className="sm:hidden border-t border-border-subtle pt-space-xs mt-space-xs">
+              <ThemeToggle comRotulo />
+            </li>
             <li className="sm:hidden pt-space-xs">
               <Link
                 className="flex items-center justify-center gap-space-xs px-space-md py-3 rounded-lg bg-secondary text-on-secondary font-headline-sm text-body-md shadow-sm"

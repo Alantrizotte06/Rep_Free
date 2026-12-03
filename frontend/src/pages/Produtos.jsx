@@ -144,7 +144,7 @@ export default function Produtos() {
                         search
                       </span>
                       <input
-                        className="w-full h-11 pl-10 pr-4 bg-surface-slate rounded text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:bg-white transition-all"
+                        className="w-full h-11 pl-10 pr-4 bg-surface-slate rounded text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:bg-surface-card transition-all"
                         id="catalog-search"
                         value={busca}
                         onChange={(e) => setBusca(e.target.value)}
@@ -162,7 +162,7 @@ export default function Produtos() {
                       Elastômero / Polímero
                     </label>
                     <select
-                      className="w-full h-11 px-3 bg-surface-slate rounded text-body-md text-on-surface focus:outline-none focus:bg-white transition-all"
+                      className="w-full h-11 px-3 bg-surface-slate rounded text-body-md text-on-surface focus:outline-none focus:bg-surface-card transition-all"
                       id="compound-filter"
                       value={composto}
                       onChange={(e) => setComposto(e.target.value)}
