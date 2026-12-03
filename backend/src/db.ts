@@ -30,7 +30,8 @@ pg.types.setTypeParser(INT8, (v) => Number(v));
 
 if (!DATABASE_URL) {
   throw new Error(
-    "DATABASE_URL não definida. Configure a string de conexão do PostgreSQL/Supabase em backend/.env (veja .env.example).",
+    "DATABASE_URL não definida. Local: configure em backend/.env (veja .env.example). " +
+      "No Render: Dashboard > seu serviço > Environment > adicione DATABASE_URL (Session pooler do Supabase).",
   );
 }
 

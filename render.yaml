@@ -1,0 +1,23 @@
+# Blueprint do Render: site (React) + API (Express) num único Web Service, banco no Supabase.
+# No Render: New > Blueprint > escolha este repositório. Ele pede DATABASE_URL e ADMIN_TOKEN.
+services:
+  - type: web
+    name: rep-free
+    runtime: node
+    plan: free
+    # Mesma região do banco no Supabase (aws us-west-2 = Oregon): menos latência nas consultas.
+    region: oregon
+    # O build precisa das devDependencies (TypeScript e Vite): install:all usa --include=dev.
+    buildCommand: npm run install:all && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Connection string do Supabase (Session pooler, porta 5432, com a senha do banco)
+      - key: DATABASE_URL
+        sync: false
+      # Senha do painel /admin/calculo
+      - key: ADMIN_TOKEN
+        sync: false

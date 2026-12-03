@@ -2,9 +2,9 @@
   "name": "site-institucional",
   "private": true,
   "version": "1.0.0",
-  "description": "Site Empresa — React (Vite) + API Express/SQLite (TypeScript)",
+  "description": "Site Empresa — React (Vite) + API Express/PostgreSQL (TypeScript)",
   "scripts": {
-    "install:all": "npm install --prefix backend && npm install --prefix frontend",
+    "install:all": "npm install --include=dev --prefix backend && npm install --include=dev --prefix frontend",
     "dev": "node scripts/dev.mjs",
     "build": "npm run build --prefix backend && npm run build --prefix frontend",
     "start": "npm start --prefix backend",

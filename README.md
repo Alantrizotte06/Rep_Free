@@ -67,6 +67,22 @@ Variáveis de ambiente do backend (`backend/.env`, ver `.env.example`): `DATABAS
 `ADMIN_TOKEN`, e opcionais `DATABASE_SSL` (vazio = SSL ligado, exceto localhost), `DATABASE_POOL_MAX` (5),
 `APP_TZ` (America/Sao_Paulo, fuso das datas exibidas), `PORT` (3001), `DATA_DIR` (backend/data) e `UPLOAD_DIR`.
 
+## Deploy no Render
+
+O [`render.yaml`](render.yaml) descreve um único **Web Service** (site + API). No Render:
+**New → Blueprint**, escolha o repositório e preencha `DATABASE_URL` (Session pooler do Supabase,
+com a senha) e `ADMIN_TOKEN`. Para configurar à mão um Web Service já existente, use:
+
+| Campo | Valor |
+|---|---|
+| Build Command | `npm run install:all && npm run build` |
+| Start Command | `npm start` |
+| Environment | `NODE_VERSION=22`, `DATABASE_URL`, `ADMIN_TOKEN` |
+
+Erros comuns no log: `Cannot find module .../backend/dist/server.js` = Build Command ficou o padrão
+(`npm install`); `DATABASE_URL não definida` = falta a variável em *Environment*. No plano gratuito o
+disco é apagado a cada deploy, então os anexos em `backend/data/uploads` não são permanentes.
+
 ## O que é salvo no banco
 
 | Página    | Formulário                         | Tabela(s)                                  |
