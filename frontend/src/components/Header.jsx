@@ -1,6 +1,28 @@
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+
+const LINKS = [
+  ["/", "inicio", "Início"],
+  ["/sobre", "sobre-a-empresa", "Sobre a Empresa"],
+  ["/produtos", "produtos", "Produtos"],
+  ["/usinagem", "usinagem-sob-medida", "Usinagem sob Medida"],
+  ["/orcamento", "solicitar-orcamento", "Solicitar Orçamento"],
+  ["/contato", "contato", "Contato"],
+];
 
 export default function Header() {
+  const { pathname } = useLocation();
+  const [menuAberto, setMenuAberto] = useState(false);
+
+  // Fecha o menu mobile ao trocar de página e com a tecla Esc.
+  useEffect(() => setMenuAberto(false), [pathname]);
+  useEffect(() => {
+    if (!menuAberto) return;
+    const onKey = (e) => e.key === "Escape" && setMenuAberto(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menuAberto]);
+
   return (
     // #site-header: escopo das classes do cabeçalho na página de Orçamento (ver tailwind.header.config.js).
     // "contents" não gera caixa, então o sticky do <header> continua funcionando.
@@ -28,48 +50,16 @@ export default function Header() {
           className="hidden xl:flex items-center gap-space-xs"
           data-active-classes="bg-primary-container text-on-primary-container font-semibold rounded-lg"
         >
-          <Link
-            className="px-space-sm py-space-xs font-headline-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors rounded-lg"
-            data-path="inicio"
-            to="/"
-          >
-            Início
-          </Link>
-          <Link
-            className="px-space-sm py-space-xs font-headline-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors rounded-lg"
-            data-path="sobre-a-empresa"
-            to="/sobre"
-          >
-            Sobre a Empresa
-          </Link>
-          <Link
-            className="px-space-sm py-space-xs font-headline-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors rounded-lg"
-            data-path="produtos"
-            to="/produtos"
-          >
-            Produtos
-          </Link>
-          <Link
-            className="px-space-sm py-space-xs font-headline-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors rounded-lg"
-            data-path="usinagem-sob-medida"
-            to="/usinagem"
-          >
-            Usinagem sob Medida
-          </Link>
-          <Link
-            className="px-space-sm py-space-xs font-headline-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors rounded-lg"
-            data-path="solicitar-orcamento"
-            to="/orcamento"
-          >
-            Solicitar Orçamento
-          </Link>
-          <Link
-            className="px-space-sm py-space-xs font-headline-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors rounded-lg"
-            data-path="contato"
-            to="/contato"
-          >
-            Contato
-          </Link>
+          {LINKS.map(([to, path, rotulo]) => (
+            <Link
+              key={to}
+              className="px-space-sm py-space-xs font-headline-sm text-body-sm text-on-surface-variant hover:text-on-surface transition-colors rounded-lg"
+              data-path={path}
+              to={to}
+            >
+              {rotulo}
+            </Link>
+          ))}
         </nav>
         <div className="flex items-center gap-space-sm">
           <Link
@@ -98,8 +88,58 @@ export default function Header() {
               WhatsApp
             </span>
           </a>
+          <button
+            type="button"
+            className="xl:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-primary hover:bg-surface-container transition-colors"
+            aria-label={menuAberto ? "Fechar menu" : "Abrir menu"}
+            aria-expanded={menuAberto}
+            aria-controls="menu-mobile"
+            onClick={() => setMenuAberto((v) => !v)}
+          >
+            <span className="material-symbols-outlined text-[26px]">{menuAberto ? "close" : "menu"}</span>
+          </button>
         </div>
       </div>
+      {menuAberto && (
+        <nav
+          id="menu-mobile"
+          className="xl:hidden absolute left-0 right-0 top-full bg-surface-card border-b border-border-subtle shadow-lg max-h-[80vh] overflow-y-auto"
+        >
+          <ul className="max-w-7xl mx-auto px-margin py-space-sm flex flex-col gap-1">
+            {LINKS.map(([to, path, rotulo]) => {
+              const ativo = to === "/" ? pathname === "/" : pathname.startsWith(to);
+              return (
+                <li key={to}>
+                  <Link
+                    className={`block px-space-sm py-3 rounded-lg font-headline-sm text-body-md transition-colors ${
+                      ativo
+                        ? "bg-primary-container text-on-primary-container font-semibold"
+                        : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
+                    }`}
+                    data-path={path}
+                    to={to}
+                    onClick={() => setMenuAberto(false)}
+                    aria-current={ativo ? "page" : undefined}
+                  >
+                    {rotulo}
+                  </Link>
+                </li>
+              );
+            })}
+            <li className="sm:hidden pt-space-xs">
+              <Link
+                className="flex items-center justify-center gap-space-xs px-space-md py-3 rounded-lg bg-secondary text-on-secondary font-headline-sm text-body-md shadow-sm"
+                data-path="solicitar-orcamento"
+                to="/orcamento"
+                onClick={() => setMenuAberto(false)}
+              >
+                <span className="material-symbols-outlined text-[18px]">request_quote</span>
+                Cotar Agora
+              </Link>
+            </li>
+          </ul>
+        </nav>
+      )}
     </header>
     </div>
   );
