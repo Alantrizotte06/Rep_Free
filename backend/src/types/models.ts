@@ -1,0 +1,85 @@
+// Tipos das linhas das tabelas do SQLite (ver db.ts).
+
+export interface Contato {
+  id: number;
+  nome: string;
+  empresa: string | null;
+  email: string;
+  telefone: string | null;
+  assunto: string | null;
+  mensagem: string | null;
+  criado_em: string;
+}
+
+export interface SolicitacaoUsinagem {
+  id: number;
+  nome: string;
+  empresa: string | null;
+  email: string;
+  telefone: string | null;
+  diametro_interno: string | null;
+  diametro_externo: string | null;
+  altura: string | null;
+  perfil: string | null;
+  material: string | null;
+  urgente: 0 | 1;
+  criado_em: string;
+}
+
+export type Canal = "email" | "whatsapp";
+export type Unidade = "mm" | "pol";
+export type OrigemAnexo = "cotacao" | "usinagem";
+
+export interface Cotacao {
+  id: number;
+  protocolo: string;
+  canal: Canal;
+  empresa: string;
+  nome: string;
+  email: string;
+  telefone: string;
+  pressao: string | null;
+  temperatura: string | null;
+  fluido: string | null;
+  urgencia: string;
+  autoriza_proforma: 0 | 1;
+  status: string;
+  valor_estimado: number | null;
+  custo_estimado: number | null;
+  criado_em: string;
+}
+
+export interface CotacaoItem {
+  id: number;
+  cotacao_id: number;
+  ordem: number;
+  perfil: string;
+  descricao: string | null;
+  badge: string | null;
+  d_interno: string | null;
+  d_externo: string | null;
+  altura: string | null;
+  unidade: Unidade;
+  material: string | null;
+  quantidade: number;
+  status_calculo: "calculado" | "sob_analise" | null;
+  custo_material: number | null;
+  custo_operacao: number | null;
+  custo_total: number | null;
+  preco_unitario: number | null;
+  preco_total: number | null;
+  calculo_json: string | null;
+}
+
+export interface Anexo {
+  id: number;
+  origem: OrigemAnexo;
+  referencia_id: number;
+  nome_original: string;
+  arquivo: string;
+  mime: string | null;
+  tamanho: number | null;
+  criado_em: string;
+}
+
+export type AnexoResumo = Pick<Anexo, "id" | "nome_original" | "tamanho">;

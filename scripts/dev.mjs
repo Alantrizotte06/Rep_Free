@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const procs = [
-  { name: "api", color: 32, cwd: "backend", args: ["--disable-warning=ExperimentalWarning", "--watch", "src/server.js"] },
+  { name: "api", color: 32, cwd: "backend", args: ["scripts/dev.mjs"] },
   { name: "web", color: 36, cwd: "frontend", args: ["node_modules/vite/bin/vite.js"] },
 ];
 

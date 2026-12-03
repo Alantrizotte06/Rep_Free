@@ -1,0 +1,54 @@
+import { Router } from "express";
+import { calcularCotacao, custoHoraMaquina, paraCliente, type ItemEntrada } from "../calculo/motor.ts";
+import { ParametrosInvalidos } from "../calculo/parametros.ts";
+import { carregarParametros, restaurarPadrao, salvarParametros } from "../calculo/repositorio.ts";
+import { HttpError, obj, somenteAdmin, txt } from "../util.ts";
+
+const router = Router();
+
+function lerItens(body: unknown): { itens: ItemEntrada[]; urgencia: string } {
+  const b = obj(body);
+  const itens = Array.isArray(b.itens) ? b.itens.map(obj) : [];
+  if (itens.length > 200) throw new HttpError(400, "Quantidade de itens excede o limite.");
+  return { itens, urgencia: txt(b.urgencia, 50) || "Padrão" };
+}
+
+// Público: estimativa de preço para a página de Orçamento (sem expor custos internos)
+router.post("/estimativa", (req, res) => {
+  const { itens, urgencia } = lerItens(req.body);
+  const r = calcularCotacao(itens, carregarParametros().parametros, urgencia);
+  res.json({
+    itens: r.itens.map(paraCliente),
+    total: r.total,
+    itensSobAnalise: r.itensSobAnalise,
+    aviso: "Valores estimados, sujeitos à análise técnica e confirmação na proposta comercial.",
+  });
+});
+
+// Administração: detalhamento completo (material, tempos, custos, margem)
+router.post("/simular", somenteAdmin, (req, res) => {
+  const { itens, urgencia } = lerItens(req.body);
+  res.json(calcularCotacao(itens, carregarParametros().parametros, urgencia));
+});
+
+router.get("/parametros", somenteAdmin, (_req, res) => {
+  const atual = carregarParametros();
+  res.json({ ...atual, custoHoraMaquina: custoHoraMaquina(atual.parametros) });
+});
+
+router.put("/parametros", somenteAdmin, (req, res) => {
+  try {
+    const parametros = salvarParametros(req.body);
+    res.json({ parametros, custoHoraMaquina: custoHoraMaquina(parametros) });
+  } catch (err) {
+    if (err instanceof ParametrosInvalidos) throw new HttpError(400, err.message);
+    throw err;
+  }
+});
+
+router.delete("/parametros", somenteAdmin, (_req, res) => {
+  const parametros = restaurarPadrao();
+  res.json({ parametros, custoHoraMaquina: custoHoraMaquina(parametros), padrao: true });
+});
+
+export default router;

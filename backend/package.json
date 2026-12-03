@@ -3,10 +3,12 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "main": "src/server.js",
+  "main": "dist/server.js",
   "scripts": {
-    "dev": "node --disable-warning=ExperimentalWarning --watch src/server.js",
-    "start": "node --disable-warning=ExperimentalWarning src/server.js"
+    "dev": "node scripts/dev.mjs",
+    "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
+    "build": "node node_modules/typescript/bin/tsc",
+    "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning dist/server.js"
   },
   "dependencies": {
     "cors": "^2.8.6",
@@ -15,5 +17,11 @@
   },
   "engines": {
     "node": ">=22.13"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.25",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^22.20.7",
+    "typescript": "~5.9"
   }
 }

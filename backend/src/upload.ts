@@ -2,8 +2,11 @@ import multer from "multer";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { UPLOAD_DIR } from "./config.js";
-import { db } from "./db.js";
+import type { Request } from "express";
+import { UPLOAD_DIR } from "./config.ts";
+import { db } from "./db.ts";
+import type { OrigemAnexo } from "./types/models.ts";
+import { HttpError } from "./util.ts";
 
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
@@ -19,25 +22,30 @@ export const upload = multer({
   fileFilter: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
     if (EXTENSOES.has(ext)) return cb(null, true);
-    cb(Object.assign(new Error(`Formato de arquivo não suportado: ${file.originalname}`), { status: 400 }));
+    cb(new HttpError(400, `Formato de arquivo não suportado: ${file.originalname}`));
   },
 });
 
+/** Arquivos recebidos pelo `upload.array(...)` de uma requisição. */
+export function arquivosDe(req: Request): Express.Multer.File[] {
+  return Array.isArray(req.files) ? req.files : [];
+}
+
 // O multer entrega o nome do arquivo decodificado como latin1; converte para UTF-8 quando aplicável.
-function nomeOriginal(f) {
+function nomeOriginal(f: Express.Multer.File): string {
   const utf8 = Buffer.from(f.originalname, "latin1").toString("utf8");
-  return utf8.includes("\uFFFD") ? f.originalname : utf8;
+  return utf8.includes("�") ? f.originalname : utf8;
 }
 
 const insertAnexo = db.prepare(
   `INSERT INTO anexos (origem, referencia_id, nome_original, arquivo, mime, tamanho) VALUES (?, ?, ?, ?, ?, ?)`,
 );
 
-export function salvarAnexos(origem, referenciaId, files = []) {
+export function salvarAnexos(origem: OrigemAnexo, referenciaId: number, files: Express.Multer.File[] = []): void {
   for (const f of files) insertAnexo.run(origem, referenciaId, nomeOriginal(f), f.filename, f.mimetype, f.size);
 }
 
 /** Remove do disco arquivos de uma requisição que falhou. */
-export function descartarArquivos(files = []) {
+export function descartarArquivos(files: Express.Multer.File[] = []): void {
   for (const f of files) fs.rm(f.path, { force: true }, () => {});
 }
