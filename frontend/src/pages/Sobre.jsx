@@ -154,7 +154,7 @@ export default function Sobre() {
                   <img
                     className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                     data-alt="Modern high-tech industrial manufacturing facade and corporate headquarters in an industrial district, crisp daylight, architectural photography, steel and architectural glass, dark green and metallic corporate accents, corporate signage and logistic delivery bays."
-                    src="https://lh3.googleusercontent.com/aida-public/AB6AXuAHHt0S73NCloeO1TAFWAVOREMhQwI9QXPyItNrkuSCGZo_cK-1BY_yn-Zn040_AsjpJ85mrdhaKjRgi9AbMdb1Tf_4Bo5pGUt3lHhGPyQ0cgujtVBBRuRQb0CNULRHLmph9uh_e-_GcDciUCH0Aw283t3lr9xy6OsJSMVfDHOO4Drz0e76FUTyH0o7nBr4rB-gcgZueEHajcympENSNwLK732-rssTirhTyGR-sWopRTuvlGiX7f8lGm_r_0yT9o5cVw2huSywZYm48gc"
+                    src="/img/fotos-da-empresa.jpg"
                    />
                   <div
                     className="absolute inset-0 bg-gradient-to-t from-industrial-dark/80 via-transparent to-transparent flex flex-col justify-end p-6 md:p-8"
