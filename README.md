@@ -11,7 +11,9 @@ frontend/   React 18 + React Router + Tailwind CSS 3 (Vite)
   src/pages/        Home, Sobre, Produtos, Usinagem, Orcamento, Contato
   src/components/   Header e as variações de rodapé
   src/styles/       CSS por página (ver "Por que dois CSS do Tailwind")
-backend/    API Express + SQLite (módulo nativo node:sqlite)
+backend/    API Express + SQLite em TypeScript (módulo nativo node:sqlite)
+  src/types/        tipos das tabelas do banco (models.ts)
+  src/calculo/      cálculo de custo/preço da usinagem CNC (parâmetros, motor, gravação no banco)
   src/routes/       contatos, usinagem, cotacoes, anexos
   data/             banco app.db e anexos enviados (criado automaticamente, fora do git)
 legacy/     HTML original
@@ -19,7 +21,7 @@ legacy/     HTML original
 
 ## Requisitos
 
-- Node.js **22.13+** (o banco usa o módulo nativo `node:sqlite`, sem dependências para compilar)
+- Node.js **22.13+** (o banco usa o módulo nativo `node:sqlite`; o backend em TypeScript é compilado com `tsc` para `backend/dist`)
 - npm do próprio Linux/WSL (não use o npm do Windows dentro do WSL: pacotes como o esbuild/Vite falham)
 
 ## Como rodar
@@ -32,9 +34,11 @@ npm run dev              # API em http://localhost:3001 + site em http://localho
 O Vite encaminha `/api` para a API. Para produção:
 
 ```bash
-npm run build            # gera frontend/dist
+npm run build            # compila o backend (backend/dist) e gera frontend/dist
 npm start                # a API serve o site e a API na porta 3001
 ```
+
+Checagem de tipos do backend: `npm run typecheck`.
 
 Variáveis de ambiente do backend (opcionais): `PORT` (3001), `DATA_DIR` (backend/data),
 `DB_PATH`, `UPLOAD_DIR`, `ADMIN_TOKEN`.
@@ -51,6 +55,31 @@ Na página de Orçamento, ao enviar por e-mail ou WhatsApp, a cotação é grava
 um protocolo sequencial real (`CQ-2026-00001`, `CQ-2026-00002`, ...), que aparece no espelho
 proforma, na mensagem enviada e no cartão de confirmação.
 
+## Cálculo de custo e preço (usinagem CNC SKF SEAL JET)
+
+Cada item da cotação é calculado no servidor (`backend/src/calculo/motor.ts`):
+
+1. **Tubo de matéria-prima:** medidas da peça + sobremetal, arredondadas ao passo dos tubos em estoque;
+   comprimento por peça = altura + sobremetal das faces + largura de corte.
+2. **Material:** massa do tubo consumido × R$/kg × (1 + % de perda).
+3. **Operação:** volume removido ÷ taxa de remoção do material × complexidade do perfil + manuseio,
+   corrigido pela eficiência da máquina, × custo da hora-máquina (depreciação + operador + manutenção +
+   ferramentas + energia). O setup é rateado pela quantidade.
+4. **Preço:** (custo direto + custos indiretos) × (1 + margem) ÷ (1 − impostos) × fator de urgência,
+   respeitando o valor mínimo por item.
+
+Itens sem medidas ou fora da faixa da máquina ficam **sob análise técnica** (sem preço). Se o cliente
+não sabe o material, a estimativa usa o material de referência.
+
+- **Cliente** (página Orçamento): vê o preço estimado por item e o total, também no espelho proforma
+  e nas mensagens de e-mail/WhatsApp.
+- **Equipe** (`/admin/calculo`, exige `ADMIN_TOKEN`): edita os parâmetros, simula itens e vê o
+  detalhamento completo de cada cotação recebida (custo, margem, tempo de máquina, consumo de tubo).
+
+Os parâmetros iniciais são **valores de exemplo** (`backend/src/calculo/parametros.ts`): ajuste-os no
+painel com os números reais da empresa. O resultado do cálculo é gravado em `cotacoes`
+(`valor_estimado`, `custo_estimado`) e em `cotacao_itens` (custos, preços e o detalhamento em JSON).
+
 ## API
 
 | Método | Rota                               | Descrição                                   |
@@ -59,6 +88,9 @@ proforma, na mensagem enviada e no cartão de confirmação.
 | POST   | `/api/usinagem`                    | multipart: campo `data` (JSON) + `arquivos` |
 | GET    | `/api/cotacoes/proximo-protocolo`  | Próximo protocolo disponível                |
 | POST   | `/api/cotacoes`                    | multipart: campo `data` (JSON) + `arquivos` |
+| POST   | `/api/calculo/estimativa`          | Preço estimado por item (sem custos internos) |
+| POST   | `/api/calculo/simular`             | Detalhamento completo do cálculo (admin)    |
+| GET/PUT/DELETE | `/api/calculo/parametros`  | Ler, salvar ou restaurar parâmetros (admin) |
 | GET    | `/api/contatos`, `/api/usinagem`, `/api/cotacoes`, `/api/cotacoes/:protocolo`, `/api/anexos/:id` | Consulta (admin) |
 
 As rotas de consulta exigem `ADMIN_TOKEN` definido no servidor e o cabeçalho

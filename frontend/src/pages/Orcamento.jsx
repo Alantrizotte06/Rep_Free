@@ -33,6 +33,9 @@ const STATUS_BADGE_ENVIADO =
 const ITEM_VAZIO = { din: "", dout: "", h: "", mat: "Técnico Avaliar / Não sei o material", qty: "" };
 
 const pad2 = (n) => String(n).padStart(2, "0");
+const brl = (v) => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+/** Texto do preço estimado de um item (ou aviso de análise técnica). */
+const textoPreco = (est) => (est?.status === "calculado" ? `${brl(est.precoTotal)} (${brl(est.precoUnitario)}/un)` : "sob análise técnica");
 const hoje = () => new Date().toLocaleDateString("pt-BR");
 const protocoloPadrao = () => `CQ-${new Date().getFullYear()}-00001`;
 
@@ -40,6 +43,50 @@ function badgeDoPerfil(name) {
   if (name.includes("S01")) return "SKF Seal Jet";
   if (name.includes("R01")) return "DIN 3760";
   return "Usinagem CNC";
+}
+
+/** Preço estimado de um item na lista da cotação. */
+function PrecoEstimadoItem({ est, carregando }) {
+  return (
+    <div className="text-right min-w-[92px]" title={est?.observacao || ""}>
+      <span className="font-label-caps text-[11px] text-on-surface-variant block uppercase">Estimado</span>
+      {carregando ? (
+        <span className="text-body-sm text-on-surface-variant">calculando…</span>
+      ) : est?.status === "calculado" ? (
+        <>
+          <span className="font-headline-sm text-body-md font-bold text-secondary block">{brl(est.precoTotal)}</span>
+          <span className="text-[11px] text-on-surface-variant font-label-code">{brl(est.precoUnitario)}/un</span>
+        </>
+      ) : (
+        <span className="text-body-sm font-semibold text-on-surface-variant">Sob análise</span>
+      )}
+    </div>
+  );
+}
+
+/** Total estimado da cotação, com o aviso de que depende da análise técnica. */
+function TotalEstimado({ estimativa }) {
+  if (!estimativa) return null;
+  return (
+    <div className="p-3.5 rounded-lg border border-secondary/30 bg-primary-fixed/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className="flex items-start gap-2">
+        <span className="material-symbols-outlined text-secondary text-[20px] shrink-0">calculate</span>
+        <div>
+          <span className="font-headline-sm text-body-sm font-bold text-on-surface block">
+            Total estimado (material + usinagem CNC)
+          </span>
+          <span className="text-[11px] text-on-surface-variant leading-snug block">
+            {estimativa.aviso}
+            {estimativa.itensSobAnalise > 0 &&
+              ` ${estimativa.itensSobAnalise} ${estimativa.itensSobAnalise === 1 ? "item será orçado" : "itens serão orçados"} pela equipe técnica.`}
+          </span>
+        </div>
+      </div>
+      <span className="font-headline-sm text-xl font-bold text-primary whitespace-nowrap">
+        {brl(estimativa.total)}
+      </span>
+    </div>
+  );
 }
 
 /** Conteúdo do espelho proforma (usado na pré-visualização lateral, no modal e na impressão). */
@@ -57,6 +104,7 @@ function ProformaContent({
   temperatura,
   fluido,
   itens,
+  estimativa,
 }) {
   return (
     <>
@@ -231,6 +279,9 @@ function ProformaContent({
               <th className="py-1 px-1.5 text-right">
                 Qtd
               </th>
+              <th className="py-1 px-1.5 text-right">
+                Valor Est.
+              </th>
             </tr>
           </thead>
           <tbody
@@ -238,7 +289,7 @@ function ProformaContent({
                         >
               {itens.length === 0 ? (
                 <tr>
-                  <td colSpan="4" className="py-4 text-center text-on-surface-variant font-label-code">
+                  <td colSpan="5" className="py-4 text-center text-on-surface-variant font-label-code">
                     Nenhum item na proforma.
                   </td>
                 </tr>
@@ -254,10 +305,27 @@ function ProformaContent({
                       {item.din}×{item.dout}×{item.h} {item.unit}
                     </td>
                     <td className="py-2 px-2 font-bold text-right">{item.quantity} un</td>
+                    <td className="py-2 px-2 text-right font-label-code">
+                      {estimativa?.itens[index]?.status === "calculado" ? (
+                        <strong className="text-primary">{brl(estimativa.itens[index].precoTotal)}</strong>
+                      ) : (
+                        <span className="text-on-surface-variant">Sob análise</span>
+                      )}
+                    </td>
                   </tr>
                 ))
               )}
             </tbody>
+            {estimativa && itens.length > 0 && (
+              <tfoot className="border-t border-border-subtle bg-surface-slate">
+                <tr>
+                  <td colSpan="4" className="py-1.5 px-2 font-label-caps text-[9px] uppercase font-bold text-primary-container">
+                    Total Estimado{estimativa.itensSobAnalise > 0 ? ` (+${estimativa.itensSobAnalise} sob análise)` : ""}
+                  </td>
+                  <td className="py-1.5 px-2 text-right font-bold text-primary">{brl(estimativa.total)}</td>
+                </tr>
+              </tfoot>
+            )}
         </table>
       </div>
     </div>
@@ -352,6 +420,7 @@ export default function Orcamento() {
   const [unidade, setUnidade] = useState("mm");
   const [itemForm, setItemForm] = useState({ ...ITEM_VAZIO, qty: "" });
   const [itens, setItens] = useState([]);
+  const [estimativa, setEstimativa] = useState(null);
   const [editandoId, setEditandoId] = useState(null);
   const [geral, setGeral] = useState({ pressao: "", temperatura: "", fluido: "" });
   const [urgencia, setUrgencia] = useState("Padrão");
@@ -387,6 +456,24 @@ export default function Orcamento() {
   }, []);
   useEffect(carregarProximoProtocolo, [carregarProximoProtocolo]);
 
+  // Preço estimado (material + operação da CNC), recalculado no servidor a cada mudança nos itens/urgência
+  useEffect(() => {
+    if (itens.length === 0) return setEstimativa(null);
+    let ativo = true;
+    const timer = setTimeout(() => {
+      api
+        .estimarCotacao({ urgencia, itens: itens.map(({ id, ...item }) => item) })
+        .then((r) => ativo && setEstimativa({ ...r, para: itens }))
+        .catch(() => ativo && setEstimativa(null));
+    }, 250);
+    return () => {
+      ativo = false;
+      clearTimeout(timer);
+    };
+  }, [itens, urgencia]);
+  // Só usa a estimativa se ela corresponde à lista de itens atual
+  const estimativaAtual = estimativa?.para === itens ? estimativa : null;
+
   const proforma = {
     protocolo,
     data: hoje(),
@@ -396,6 +483,7 @@ export default function Orcamento() {
     urgencia,
     ...geral,
     itens,
+    estimativa: estimativaAtual,
   };
 
   function selectProfile(name, desc) {
@@ -506,7 +594,7 @@ export default function Orcamento() {
     const itemsText = textoItens(
       "\n",
       (it, n) =>
-        `Item #${n}: ${it.profile} (${it.description}) | Dimensões: ${it.din} x ${it.dout} x ${it.h} ${it.unit} | Material: ${it.material} | Qtd: ${it.quantity} pçs`,
+        `Item #${n}: ${it.profile} (${it.description}) | Dimensões: ${it.din} x ${it.dout} x ${it.h} ${it.unit} | Material: ${it.material} | Qtd: ${it.quantity} pçs | Estimado: ${textoPreco(estimativaAtual?.itens[Number(n) - 1])}`,
     );
     const mailSubject = encodeURIComponent(`Solicitação de Cotação Técnica [${proto}] - ${empresa}`);
     const mailBody = encodeURIComponent(
@@ -528,6 +616,7 @@ export default function Orcamento() {
         `----------------------------------------\n` +
         `ITENS CONFIGURADOS (${itens.length}):\n` +
         `${itemsText}\n\n` +
+        (estimativaAtual ? `TOTAL ESTIMADO: ${brl(estimativaAtual.total)} (sujeito à análise técnica)\n\n` : "") +
         `----------------------------------------\n` +
         `Atendimento Empresa:\n` +
         `Telefone: (00) 0000-0000 | WhatsApp: (00) 00000-0000\n` +
@@ -565,7 +654,7 @@ export default function Orcamento() {
     const itemsText = textoItens(
       "",
       (it, n) =>
-        `\n• Item #${n}: ${it.profile} (${it.description}) - Ø ${it.din} x ${it.dout} x ${it.h} ${it.unit} | Mat: ${it.material} | Qtd: ${it.quantity} pçs`,
+        `\n• Item #${n}: ${it.profile} (${it.description}) - Ø ${it.din} x ${it.dout} x ${it.h} ${it.unit} | Mat: ${it.material} | Qtd: ${it.quantity} pçs | Estimado: ${textoPreco(estimativaAtual?.itens[Number(n) - 1])}`,
     );
     const waText = encodeURIComponent(
       `*SOLICITAÇÃO DE COTAÇÃO TÉCNICA - EMPRESA*\n` +
@@ -581,6 +670,7 @@ export default function Orcamento() {
         `- Temperatura: ${geral.temperatura || "--"}\n` +
         `- Fluido: ${geral.fluido || "--"}\n\n` +
         `*ITENS DA COTAÇÃO:*${itemsText}\n\n` +
+        (estimativaAtual ? `*TOTAL ESTIMADO:* ${brl(estimativaAtual.total)} (sujeito à análise técnica)\n\n` : "") +
         `Favor encaminhar o espelho proforma`,
     );
     const url = `https://wa.me/${WHATSAPP_NUMERO}?text=${waText}`;
@@ -803,6 +893,7 @@ export default function Orcamento() {
                                 {pad2(item.quantity)} pçs
                               </span>
                             </div>
+                            <PrecoEstimadoItem est={estimativaAtual?.itens[index]} carregando={!estimativaAtual} />
                             <div className="flex items-center gap-1">
                               <button
                                 type="button"
@@ -826,6 +917,7 @@ export default function Orcamento() {
                       ))
                     )}
                   </div>
+                  {itens.length > 0 && <TotalEstimado estimativa={estimativaAtual} />}
                   <div className="pt-2">
                     <a
                       className="w-full py-2.5 px-4 rounded-lg border-2 border-dashed border-primary-container/40 hover:border-primary-container bg-surface-container-low/60 hover:bg-surface-container text-primary-container font-headline-sm text-body-sm font-bold flex items-center justify-center gap-2 transition-all cursor-pointer"

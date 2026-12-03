@@ -6,6 +6,7 @@ import Produtos from "./pages/Produtos";
 import Usinagem from "./pages/Usinagem";
 import Orcamento from "./pages/Orcamento";
 import Contato from "./pages/Contato";
+import AdminCalculo from "./pages/admin/AdminCalculo";
 
 // Rotas equivalentes aos antigos arquivos .html (os endereços antigos redirecionam).
 const LEGACY = {
@@ -28,6 +29,7 @@ export default function App() {
         <Route path="/usinagem" element={<Usinagem />} />
         <Route path="/orcamento" element={<Orcamento />} />
         <Route path="/contato" element={<Contato />} />
+        <Route path="/admin/calculo" element={<AdminCalculo />} />
         {Object.entries(LEGACY).map(([from, to]) => (
           <Route key={from} path={from} element={<Navigate to={to} replace />} />
         ))}

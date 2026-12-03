@@ -13,7 +13,8 @@ const THEMES = {
 };
 
 export function themeForPath(pathname) {
-  return pathname.startsWith("/orcamento") ? "orcamento" : "main";
+  // O painel /admin usa a mesma paleta da página de Orçamento.
+  return pathname.startsWith("/orcamento") || pathname.startsWith("/admin") ? "orcamento" : "main";
 }
 
 let current = null;

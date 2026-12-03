@@ -7,6 +7,7 @@ export default {
   content: [
     "./src/pages/Orcamento.jsx",
     "./src/components/FooterOrcamento.jsx",
+    "./src/pages/admin/**/*.jsx",
   ],
   plugins: [forms, containerQueries],
   darkMode: "class",

@@ -14,6 +14,16 @@ function multipart(path, payload, files = []) {
   return request(path, { method: "POST", body: fd });
 }
 
+const json = (method, body, token) => ({
+  method,
+  headers: {
+    "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  },
+  ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+});
+const auth = (token) => ({ headers: { Authorization: `Bearer ${token}` } });
+
 export const api = {
   enviarContato: (payload) =>
     request("/contatos", {
@@ -24,4 +34,15 @@ export const api = {
   enviarUsinagem: (payload, files) => multipart("/usinagem", payload, files),
   proximoProtocolo: () => request("/cotacoes/proximo-protocolo"),
   enviarCotacao: (payload, files) => multipart("/cotacoes", payload, files),
+  /** Preço estimado por item (cálculo de material + operação da CNC feito no servidor). */
+  estimarCotacao: (payload) => request("/calculo/estimativa", json("POST", payload)),
+};
+
+/** Rotas administrativas (exigem o ADMIN_TOKEN do servidor). */
+export const adminApi = {
+  parametros: (token) => request("/calculo/parametros", auth(token)),
+  salvarParametros: (token, parametros) => request("/calculo/parametros", json("PUT", parametros, token)),
+  restaurarParametros: (token) => request("/calculo/parametros", json("DELETE", undefined, token)),
+  simular: (token, payload) => request("/calculo/simular", json("POST", payload, token)),
+  cotacoes: (token) => request("/cotacoes", auth(token)),
 };
