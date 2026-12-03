@@ -48,14 +48,14 @@ function badgeDoPerfil(name) {
 /** Preço estimado de um item na lista da cotação. */
 function PrecoEstimadoItem({ est, carregando }) {
   return (
-    <div className="text-right min-w-[92px]" title={est?.observacao || ""}>
+    <div className="text-right min-w-[84px] sm:min-w-[92px] ml-auto md:ml-0" title={est?.observacao || ""}>
       <span className="font-label-caps text-[11px] text-on-surface-variant block uppercase">Estimado</span>
       {carregando ? (
         <span className="text-body-sm text-on-surface-variant">calculando…</span>
       ) : est?.status === "calculado" ? (
         <>
-          <span className="font-headline-sm text-body-md font-bold text-secondary block">{brl(est.precoTotal)}</span>
-          <span className="text-[11px] text-on-surface-variant font-label-code">{brl(est.precoUnitario)}/un</span>
+          <span className="font-headline-sm text-body-md font-bold text-secondary block whitespace-nowrap">{brl(est.precoTotal)}</span>
+          <span className="text-[11px] text-on-surface-variant font-label-code whitespace-nowrap">{brl(est.precoUnitario)}/un</span>
         </>
       ) : (
         <span className="text-body-sm font-semibold text-on-surface-variant">Sob análise</span>
@@ -82,7 +82,7 @@ function TotalEstimado({ estimativa }) {
           </span>
         </div>
       </div>
-      <span className="font-headline-sm text-xl font-bold text-primary whitespace-nowrap">
+      <span className="font-headline-sm text-xl font-bold text-primary whitespace-nowrap self-end sm:self-auto">
         {brl(estimativa.total)}
       </span>
     </div>
@@ -260,9 +260,9 @@ function ProformaContent({
         </span>
       </div>
       <div
-        className="border border-border-subtle rounded overflow-hidden"
+        className="border border-border-subtle rounded overflow-x-auto"
       >
-        <table className="w-full text-left border-collapse text-[10px]">
+        <table className="w-full min-w-[360px] text-left border-collapse text-[10px]">
           <thead
             className="bg-surface-slate font-label-code text-[9px] text-on-surface-variant border-b border-border-subtle"
           >
@@ -301,11 +301,11 @@ function ProformaContent({
                       <strong className="text-on-surface block font-medium">{item.profile}</strong>
                       <span className="text-[10px] text-on-surface-variant">{item.material}</span>
                     </td>
-                    <td className="py-2 px-2 font-label-code text-primary">
+                    <td className="py-2 px-2 font-label-code text-primary whitespace-nowrap">
                       {item.din}×{item.dout}×{item.h} {item.unit}
                     </td>
-                    <td className="py-2 px-2 font-bold text-right">{item.quantity} un</td>
-                    <td className="py-2 px-2 text-right font-label-code">
+                    <td className="py-2 px-2 font-bold text-right whitespace-nowrap">{item.quantity} un</td>
+                    <td className="py-2 px-2 text-right font-label-code whitespace-nowrap">
                       {estimativa?.itens[index]?.status === "calculado" ? (
                         <strong className="text-primary">{brl(estimativa.itens[index].precoTotal)}</strong>
                       ) : (
@@ -322,7 +322,7 @@ function ProformaContent({
                   <td colSpan="4" className="py-1.5 px-2 font-label-caps text-[9px] uppercase font-bold text-primary-container">
                     Total Estimado{estimativa.itensSobAnalise > 0 ? ` (+${estimativa.itensSobAnalise} sob análise)` : ""}
                   </td>
-                  <td className="py-1.5 px-2 text-right font-bold text-primary">{brl(estimativa.total)}</td>
+                  <td className="py-1.5 px-2 text-right font-bold text-primary whitespace-nowrap">{brl(estimativa.total)}</td>
                 </tr>
               </tfoot>
             )}

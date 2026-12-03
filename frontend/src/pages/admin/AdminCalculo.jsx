@@ -51,16 +51,16 @@ const CAMPOS_PERFIL = [
 ];
 
 const input =
-  "w-full rounded-md border border-border-precision bg-white px-2 py-1.5 text-sm text-on-surface focus:border-secondary focus:ring-secondary";
-const botao = "px-3 py-1.5 rounded-md text-sm font-semibold transition-colors disabled:opacity-50";
+  "w-full rounded-md border border-border-precision bg-white px-2 py-2 sm:py-1.5 text-base sm:text-sm text-on-surface focus:border-secondary focus:ring-secondary";
+const botao = "px-3 py-2 sm:py-1.5 rounded-md text-sm font-semibold transition-colors disabled:opacity-50";
 const botaoPrimario = `${botao} bg-primary text-white hover:bg-primary-container`;
 const botaoSecundario = `${botao} border border-border-precision bg-white text-on-surface hover:bg-surface-container`;
 
 function Card({ titulo, children, extra }) {
   return (
     <section className="bg-surface-card rounded-xl border border-border-subtle shadow-sm p-4 sm:p-5 space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-headline-sm text-base font-bold text-primary">{titulo}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-headline-sm text-base font-bold text-primary break-words">{titulo}</h2>
         {extra}
       </div>
       {children}
@@ -70,9 +70,9 @@ function Card({ titulo, children, extra }) {
 
 function CampoNumero({ rotulo, unidade, value, onChange }) {
   return (
-    <label className="block text-xs text-on-surface-variant space-y-1">
+    <label className="flex flex-col justify-between gap-1 text-xs text-on-surface-variant">
       <span>
-        {rotulo} <span className="font-label-code">({unidade})</span>
+        {rotulo} <span className="font-label-code whitespace-nowrap">({unidade})</span>
       </span>
       <input className={input} inputMode="decimal" value={value ?? ""} onChange={(e) => onChange(e.target.value)} />
     </label>
@@ -82,7 +82,31 @@ function CampoNumero({ rotulo, unidade, value, onChange }) {
 function TabelaEditavel({ linhas, campos, onChange, onRemover, onAdicionar, rotuloAdicionar }) {
   return (
     <div className="space-y-2">
-      <div className="overflow-x-auto">
+      <div className="md:hidden space-y-2">
+        {linhas.map((linha, i) => (
+          <div key={i} className="rounded-lg border border-border-subtle bg-surface-slate p-3 grid grid-cols-2 gap-2">
+            {campos.map(([k, rotulo, tipo]) => (
+              <label key={k} className={`flex flex-col justify-between gap-1 text-xs text-on-surface-variant ${tipo === "text" ? "col-span-2" : ""}`}>
+                <span>{rotulo}</span>
+                <input
+                  className={input}
+                  inputMode={tipo === "text" ? undefined : "decimal"}
+                  value={linha[k] ?? ""}
+                  onChange={(e) => onChange(i, k, e.target.value)}
+                />
+              </label>
+            ))}
+            <button
+              type="button"
+              className="col-span-2 justify-self-end px-2 py-1.5 text-urgent-red text-xs font-semibold"
+              onClick={() => onRemover(i)}
+            >
+              Remover
+            </button>
+          </div>
+        ))}
+      </div>
+      <div className="hidden md:block overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs text-on-surface-variant">
@@ -117,7 +141,7 @@ function TabelaEditavel({ linhas, campos, onChange, onRemover, onAdicionar, rotu
           </tbody>
         </table>
       </div>
-      <button type="button" className={botaoSecundario} onClick={onAdicionar}>
+      <button type="button" className={`${botaoSecundario} w-full sm:w-auto`} onClick={onAdicionar}>
         + {rotuloAdicionar}
       </button>
     </div>
@@ -143,7 +167,7 @@ export function DetalheItem({ d }) {
     ["= Preço unitário", d.porPeca.precoUnitario, true],
   ];
   return (
-    <div className="grid md:grid-cols-3 gap-3 text-sm">
+    <div className="grid md:grid-cols-3 gap-4 md:gap-3 text-sm break-words">
       <div className="space-y-1">
         <h3 className="font-bold text-on-surface">Matéria-prima</h3>
         <p>{d.material}</p>
@@ -278,7 +302,7 @@ function AbaParametros({ token, parametros, setParametros, onSalvo }) {
           rotuloAdicionar="Adicionar perfil"
         />
         <p className="text-xs text-on-surface-variant">Perfil não cadastrado usa os fatores padrão abaixo.</p>
-        <div className="grid grid-cols-3 gap-3 max-w-xl">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 max-w-xl">
           {CAMPOS_PERFIL.slice(1).map(([k, rotulo]) => (
             <CampoNumero key={k} rotulo={rotulo} unidade="padrão" value={p.perfilPadrao[k]} onChange={(v) => setSecao("perfilPadrao", k, v)} />
           ))}
@@ -291,7 +315,7 @@ function AbaParametros({ token, parametros, setParametros, onSalvo }) {
             <CampoNumero key={k} rotulo={rotulo} unidade={unidade} value={p.comercial[k]} onChange={(v) => setSecao("comercial", k, v)} />
           ))}
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {Object.entries(p.comercial.urgencia).map(([chave, valor]) => (
             <CampoNumero
               key={chave}
@@ -301,7 +325,7 @@ function AbaParametros({ token, parametros, setParametros, onSalvo }) {
               onChange={(v) => setSecao("comercial", "urgencia", { ...p.comercial.urgencia, [chave]: v })}
             />
           ))}
-          <label className="block text-xs text-on-surface-variant space-y-1">
+          <label className="col-span-2 md:col-span-1 flex flex-col justify-between gap-1 text-xs text-on-surface-variant">
             <span>Material de referência (cliente “não sei”)</span>
             <select
               className={input}
@@ -318,15 +342,16 @@ function AbaParametros({ token, parametros, setParametros, onSalvo }) {
         </div>
       </Card>
 
-      <div className="sticky bottom-0 bg-surface/95 backdrop-blur border-t border-border-subtle py-3 flex flex-wrap items-center gap-3">
-        <button type="button" className={botaoPrimario} disabled={salvando} onClick={salvar}>
+      <div className="sticky bottom-0 z-10 -mx-4 sm:mx-0 px-4 sm:px-0 bg-surface/95 backdrop-blur border-t border-border-subtle py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-wrap items-center gap-2 sm:gap-3">
+        <button type="button" className={`${botaoPrimario} flex-1 sm:flex-none`} disabled={salvando} onClick={salvar}>
           {salvando ? "Salvando…" : "Salvar parâmetros"}
         </button>
-        <button type="button" className={botaoSecundario} disabled={salvando} onClick={restaurar}>
-          Restaurar valores de exemplo
+        <button type="button" className={`${botaoSecundario} flex-1 sm:flex-none`} disabled={salvando} onClick={restaurar}>
+          <span className="sm:hidden">Restaurar exemplo</span>
+          <span className="hidden sm:inline">Restaurar valores de exemplo</span>
         </button>
         {mensagem && (
-          <span className={`text-sm font-semibold ${mensagem.ok ? "text-secondary" : "text-urgent-red"}`}>{mensagem.texto}</span>
+          <span className={`w-full sm:w-auto text-sm font-semibold ${mensagem.ok ? "text-secondary" : "text-urgent-red"}`}>{mensagem.texto}</span>
         )}
       </div>
     </div>
@@ -362,7 +387,7 @@ function AbaSimulador({ token, parametros }) {
     <div className="space-y-4">
       <Card titulo="Simular um item (usa os parâmetros salvos)">
         <form className="grid grid-cols-2 md:grid-cols-4 gap-3 items-end" onSubmit={simular}>
-          <label className="block text-xs text-on-surface-variant space-y-1 col-span-2">
+          <label className="flex flex-col gap-1 text-xs text-on-surface-variant col-span-2">
             <span>Perfil</span>
             <select className={input} value={item.profile} onChange={(e) => set("profile", e.target.value)}>
               {parametros.perfis.map((p) => (
@@ -370,7 +395,7 @@ function AbaSimulador({ token, parametros }) {
               ))}
             </select>
           </label>
-          <label className="block text-xs text-on-surface-variant space-y-1 col-span-2">
+          <label className="flex flex-col gap-1 text-xs text-on-surface-variant col-span-2">
             <span>Material</span>
             <select className={input} value={item.material} onChange={(e) => set("material", e.target.value)}>
               {parametros.materiais.map((m) => (
@@ -382,14 +407,14 @@ function AbaSimulador({ token, parametros }) {
           <CampoNumero rotulo="Ø externo" unidade={item.unit} value={item.dout} onChange={(v) => set("dout", v)} />
           <CampoNumero rotulo="Altura" unidade={item.unit} value={item.h} onChange={(v) => set("h", v)} />
           <CampoNumero rotulo="Quantidade" unidade="pçs" value={item.quantity} onChange={(v) => set("quantity", v)} />
-          <label className="block text-xs text-on-surface-variant space-y-1">
+          <label className="flex flex-col justify-between gap-1 text-xs text-on-surface-variant">
             <span>Unidade</span>
             <select className={input} value={item.unit} onChange={(e) => set("unit", e.target.value)}>
               <option value="mm">mm</option>
               <option value="pol">pol</option>
             </select>
           </label>
-          <label className="block text-xs text-on-surface-variant space-y-1">
+          <label className="flex flex-col justify-between gap-1 text-xs text-on-surface-variant">
             <span>Urgência</span>
             <select className={input} value={urgencia} onChange={(e) => setUrgencia(e.target.value)}>
               {Object.keys(parametros.comercial.urgencia).map((u) => (
@@ -397,7 +422,7 @@ function AbaSimulador({ token, parametros }) {
               ))}
             </select>
           </label>
-          <button type="submit" className={botaoPrimario}>
+          <button type="submit" className={`${botaoPrimario} col-span-2 md:col-span-1`}>
             Calcular
           </button>
         </form>
@@ -436,14 +461,14 @@ function AbaCotacoes({ token }) {
               className="w-full p-4 flex flex-wrap items-center justify-between gap-3 text-left"
               onClick={() => setAberta(aberta === c.id ? null : c.id)}
             >
-              <div>
+              <div className="min-w-0">
                 <span className="font-label-code font-bold text-primary">{c.protocolo}</span>
                 <span className="text-sm text-on-surface"> · {c.empresa}</span>
                 <span className="block text-xs text-on-surface-variant">
                   {c.criado_em} · {c.itens.length} {c.itens.length === 1 ? "item" : "itens"} · {c.urgencia} · via {c.canal}
                 </span>
               </div>
-              <div className="flex gap-5 text-right text-sm">
+              <div className="w-full sm:w-auto grid grid-cols-3 gap-2 sm:flex sm:gap-5 text-left sm:text-right text-sm border-t sm:border-t-0 border-border-subtle pt-2 sm:pt-0">
                 <div>
                   <span className="block text-xs text-on-surface-variant">Preço estimado</span>
                   <strong className="text-primary">{brl(c.valor_estimado)}</strong>
@@ -459,10 +484,10 @@ function AbaCotacoes({ token }) {
               </div>
             </button>
             {aberta === c.id && (
-              <div className="border-t border-border-subtle p-4 space-y-4">
+              <div className="border-t border-border-subtle p-3 sm:p-4 space-y-4">
                 {c.itens.map((it) => (
                   <div key={it.id} className="space-y-2">
-                    <h3 className="text-sm font-bold text-on-surface">
+                    <h3 className="text-sm font-bold text-on-surface break-words">
                       #{it.ordem} {it.perfil} — {it.d_interno}×{it.d_externo}×{it.altura} {it.unidade} · {it.material} ·{" "}
                       {it.quantidade} pçs
                     </h3>
@@ -550,9 +575,9 @@ export default function AdminCalculo() {
 
   return (
     <main className="max-w-6xl mx-auto p-4 sm:p-6 space-y-4">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-headline-sm text-2xl font-bold text-primary">Painel de Cálculo — Usinagem CNC</h1>
+      <header className="flex items-start sm:items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-headline-sm text-xl sm:text-2xl font-bold text-primary">Painel de Cálculo — Usinagem CNC</h1>
           <p className="text-sm text-on-surface-variant">
             Custo de material + operação da {parametros.maquina.modelo} → preço de venda.{" "}
             {info?.padrao ? (
@@ -562,17 +587,17 @@ export default function AdminCalculo() {
             )}
           </p>
         </div>
-        <button type="button" className={botaoSecundario} onClick={sair}>
+        <button type="button" className={`${botaoSecundario} shrink-0`} onClick={sair}>
           Sair
         </button>
       </header>
-      <nav className="flex gap-1 border-b border-border-subtle">
+      <nav className="flex gap-1 border-b border-border-subtle overflow-x-auto">
         {ABAS.map(([id, rotulo]) => (
           <button
             key={id}
             type="button"
             onClick={() => setAba(id)}
-            className={`px-4 py-2 text-sm font-semibold border-b-2 -mb-px ${
+            className={`flex-1 sm:flex-none whitespace-nowrap px-3 sm:px-4 py-2.5 sm:py-2 text-sm font-semibold border-b-2 -mb-px ${
               aba === id ? "border-secondary text-primary" : "border-transparent text-on-surface-variant hover:text-on-surface"
             }`}
           >
