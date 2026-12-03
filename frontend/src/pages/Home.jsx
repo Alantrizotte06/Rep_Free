@@ -119,38 +119,38 @@ export default function Home() {
                     className="grid grid-cols-3 gap-space-sm pt-space-md border-t border-white/10"
                   >
                     <div
-                      className="bg-white/5 p-space-sm rounded-lg backdrop-blur-sm"
+                      className="min-w-0 bg-white/5 p-space-sm rounded-lg backdrop-blur-sm break-words"
                     >
                       <div
-                        className="font-headline-lg text-headline-lg text-secondary-fixed font-bold leading-none"
+                        className="font-headline-lg text-lg sm:text-headline-lg text-secondary-fixed font-bold leading-tight sm:leading-none"
                       >
                         +15 Anos
                       </div>
-                      <div className="font-label-code text-body-sm text-white/70 mt-1">
+                      <div className="font-label-code text-xs sm:text-body-sm text-white/70 mt-1">
                         Engenharia & Mercado
                       </div>
                     </div>
                     <div
-                      className="bg-white/5 p-space-sm rounded-lg backdrop-blur-sm"
+                      className="min-w-0 bg-white/5 p-space-sm rounded-lg backdrop-blur-sm break-words"
                     >
                       <div
-                        className="font-headline-lg text-headline-lg text-emerald-glow font-bold leading-none"
+                        className="font-headline-lg text-lg sm:text-headline-lg text-emerald-glow font-bold leading-tight sm:leading-none"
                       >
                         +30 Milhões
                       </div>
-                      <div className="font-label-code text-body-sm text-white/70 mt-1">
+                      <div className="font-label-code text-xs sm:text-body-sm text-white/70 mt-1">
                         Peças Entregues
                       </div>
                     </div>
                     <div
-                      className="bg-white/5 p-space-sm rounded-lg backdrop-blur-sm"
+                      className="min-w-0 bg-white/5 p-space-sm rounded-lg backdrop-blur-sm break-words"
                     >
                       <div
-                        className="font-headline-lg text-headline-lg text-secondary-fixed-dim font-bold leading-none"
+                        className="font-headline-lg text-lg sm:text-headline-lg text-secondary-fixed-dim font-bold leading-tight sm:leading-none"
                       >
                         Minutos
                       </div>
-                      <div className="font-label-code text-body-sm text-white/70 mt-1">
+                      <div className="font-label-code text-xs sm:text-body-sm text-white/70 mt-1">
                         SKF SEAL JET Express
                       </div>
                     </div>
@@ -307,19 +307,19 @@ export default function Home() {
                     <div
                       className="space-y-1.5 pt-space-xs border-t border-border-subtle"
                     >
-                      <div className="flex items-center justify-between text-body-sm">
-                        <span className="text-on-surface-variant font-label-code">
+                      <div className="flex items-start justify-between gap-space-sm text-body-sm">
+                        <span className="shrink-0 text-on-surface-variant font-label-code">
                           Perfis:
                         </span>
-                        <span className="font-semibold text-on-surface">
+                        <span className="font-semibold text-on-surface text-right">
                           BA, B1, B2, BABSL (Alta Pressão)
                         </span>
                       </div>
-                      <div className="flex items-center justify-between text-body-sm">
-                        <span className="text-on-surface-variant font-label-code">
+                      <div className="flex items-start justify-between gap-space-sm text-body-sm">
+                        <span className="shrink-0 text-on-surface-variant font-label-code">
                           Compostos:
                         </span>
-                        <span className="font-semibold text-on-surface">
+                        <span className="font-semibold text-on-surface text-right">
                           NBR 70/80, Viton (FKM), Silicone
                         </span>
                       </div>
@@ -375,19 +375,19 @@ export default function Home() {
                     <div
                       className="space-y-1.5 pt-space-xs border-t border-border-subtle"
                     >
-                      <div className="flex items-center justify-between text-body-sm">
-                        <span className="text-on-surface-variant font-label-code">
+                      <div className="flex items-start justify-between gap-space-sm text-body-sm">
+                        <span className="shrink-0 text-on-surface-variant font-label-code">
                           Modelos:
                         </span>
-                        <span className="font-semibold text-on-surface">
+                        <span className="font-semibold text-on-surface text-right">
                           U-Cup, Chevron, Gaxeta Compacta
                         </span>
                       </div>
-                      <div className="flex items-center justify-between text-body-sm">
-                        <span className="text-on-surface-variant font-label-code">
+                      <div className="flex items-start justify-between gap-space-sm text-body-sm">
+                        <span className="shrink-0 text-on-surface-variant font-label-code">
                           Pressão:
                         </span>
-                        <span className="font-semibold text-on-surface">
+                        <span className="font-semibold text-on-surface text-right">
                           Até 400 - 700 bar
                         </span>
                       </div>
@@ -443,19 +443,19 @@ export default function Home() {
                     <div
                       className="space-y-1.5 pt-space-xs border-t border-border-subtle"
                     >
-                      <div className="flex items-center justify-between text-body-sm">
-                        <span className="text-on-surface-variant font-label-code">
+                      <div className="flex items-start justify-between gap-space-sm text-body-sm">
+                        <span className="shrink-0 text-on-surface-variant font-label-code">
                           Compostos:
                         </span>
-                        <span className="font-semibold text-on-surface">
+                        <span className="font-semibold text-on-surface text-right">
                           PTFE Puro, Bronze, Grafitado, Kalrez
                         </span>
                       </div>
-                      <div className="flex items-center justify-between text-body-sm">
-                        <span className="text-on-surface-variant font-label-code">
+                      <div className="flex items-start justify-between gap-space-sm text-body-sm">
+                        <span className="shrink-0 text-on-surface-variant font-label-code">
                           Temp. Trabalho:
                         </span>
-                        <span className="font-semibold text-on-surface">
+                        <span className="font-semibold text-on-surface text-right">
                           -50°C até +260°C contínuos
                         </span>
                       </div>
@@ -511,19 +511,19 @@ export default function Home() {
                     <div
                       className="space-y-1.5 pt-space-xs border-t border-border-subtle"
                     >
-                      <div className="flex items-center justify-between text-body-sm">
-                        <span className="text-on-surface-variant font-label-code">
+                      <div className="flex items-start justify-between gap-space-sm text-body-sm">
+                        <span className="shrink-0 text-on-surface-variant font-label-code">
                           Dureza Shore A:
                         </span>
-                        <span className="font-semibold text-on-surface">
+                        <span className="font-semibold text-on-surface text-right">
                           70, 75, 80 e 90 Shore A
                         </span>
                       </div>
-                      <div className="flex items-center justify-between text-body-sm">
-                        <span className="text-on-surface-variant font-label-code">
+                      <div className="flex items-start justify-between gap-space-sm text-body-sm">
+                        <span className="shrink-0 text-on-surface-variant font-label-code">
                           Acessórios:
                         </span>
-                        <span className="font-semibold text-on-surface">
+                        <span className="font-semibold text-on-surface text-right">
                           Anéis Antiextrusão (Back-up)
                         </span>
                       </div>
@@ -634,7 +634,7 @@ export default function Home() {
                     className="relative z-10 pt-space-lg flex flex-wrap items-center gap-space-md border-t border-white/15 mt-space-md"
                   >
                     <a
-                      className="px-space-xl py-space-sm rounded-lg bg-secondary hover:bg-secondary-fixed-dim hover:text-on-secondary-fixed text-white font-headline-sm text-body-md font-semibold transition-colors inline-flex items-center gap-2"
+                      className="w-full sm:w-auto justify-center px-space-md sm:px-space-xl py-space-sm rounded-lg bg-secondary hover:bg-secondary-fixed-dim hover:text-on-secondary-fixed text-white font-headline-sm text-body-md font-semibold transition-colors inline-flex items-center gap-2"
                       href="#cotacao-rapida"
                     >
                       <span className="material-symbols-outlined text-[20px]">
@@ -763,38 +763,38 @@ export default function Home() {
                   <div
                     className="grid grid-cols-3 gap-space-sm pt-space-sm border-t border-border-subtle"
                   >
-                    <div className="text-center p-space-xs">
+                    <div className="min-w-0 text-center px-0 py-space-xs sm:p-space-xs break-words">
                       <div
-                        className="font-headline-xl text-headline-xl font-bold text-primary"
+                        className="font-headline-xl text-headline-md sm:text-headline-xl font-bold text-primary"
                       >
                         890+
                       </div>
                       <div
-                        className="font-label-code text-body-sm text-on-surface-variant"
+                        className="font-label-code text-[11px] sm:text-body-sm text-on-surface-variant"
                       >
                         Indústrias Atendidas
                       </div>
                     </div>
-                    <div className="text-center p-space-xs">
+                    <div className="min-w-0 text-center px-0 py-space-xs sm:p-space-xs break-words">
                       <div
-                        className="font-headline-xl text-headline-xl font-bold text-secondary"
+                        className="font-headline-xl text-headline-md sm:text-headline-xl font-bold text-secondary"
                       >
                         30M+
                       </div>
                       <div
-                        className="font-label-code text-body-sm text-on-surface-variant"
+                        className="font-label-code text-[11px] sm:text-body-sm text-on-surface-variant"
                       >
                         Produtos Comercializados
                       </div>
                     </div>
-                    <div className="text-center p-space-xs">
+                    <div className="min-w-0 text-center px-0 py-space-xs sm:p-space-xs break-words">
                       <div
-                        className="font-headline-xl text-headline-xl font-bold text-primary"
+                        className="font-headline-xl text-headline-md sm:text-headline-xl font-bold text-primary"
                       >
                         15+
                       </div>
                       <div
-                        className="font-label-code text-body-sm text-on-surface-variant"
+                        className="font-label-code text-[11px] sm:text-body-sm text-on-surface-variant"
                       >
                         Anos de Engenharia
                       </div>
