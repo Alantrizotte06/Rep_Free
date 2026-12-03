@@ -48,7 +48,7 @@ function badgeDoPerfil(name) {
 function PrecoEstimadoItem({ est, carregando }) {
   return (
     <div className="text-right min-w-[84px] sm:min-w-[92px] ml-auto md:ml-0" title={est?.observacao || ""}>
-      <span className="font-label-caps text-[11px] text-on-surface-variant block uppercase">Estimado</span>
+      <span className="font-label-caps text-[11px] text-on-surface-variant block">Estimado</span>
       {carregando ? (
         <span className="text-body-sm text-on-surface-variant">calculando…</span>
       ) : est?.status === "calculado" ? (
@@ -788,7 +788,7 @@ export default function Orcamento() {
             >
               <div className="mx-auto flex flex-col items-center text-center gap-3 lg:gap-4 max-w-2xl">
                 <div
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-surface-container text-primary font-label-caps text-label-caps uppercase tracking-wider font-semibold"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-surface-container text-primary font-label-caps text-label-caps font-semibold"
                 >
                   <span
                     className="material-symbols-outlined text-secondary text-[16px]"
@@ -886,7 +886,7 @@ export default function Orcamento() {
                           </div>
                           <div className="flex items-center justify-between md:justify-end gap-3 pt-2 md:pt-0 border-t md:border-t-0 border-border-subtle">
                             <div className="text-right">
-                              <span className="font-label-caps text-[11px] text-on-surface-variant block uppercase">Qtd</span>
+                              <span className="font-label-caps text-[11px] text-on-surface-variant block">Qtd</span>
                               <span className="font-headline-sm text-body-md font-bold text-primary">
                                 {pad2(item.quantity)} pçs
                               </span>
@@ -965,7 +965,7 @@ export default function Orcamento() {
                         </div>
                       </div>
                       <span
-                        className="font-label-caps text-label-caps text-secondary font-bold uppercase bg-surface-container-low px-2 py-1 rounded"
+                        className="font-label-caps text-label-caps text-secondary font-bold bg-surface-container-low px-2 py-1 rounded"
                       >
                         Passo Ativo
                       </span>
@@ -1990,7 +1990,7 @@ export default function Orcamento() {
                         picture_as_pdf
                       </span>
                       <span
-                        className="font-label-code text-xs font-bold tracking-wider uppercase text-white/90"
+                        className="font-label-code text-xs font-bold text-white/90"
                       >
                         Espelho Proforma (PDF)
                       </span>
@@ -2072,12 +2072,12 @@ export default function Orcamento() {
                 >
                   <div className="flex items-center justify-between">
                     <span
-                      className="font-label-caps text-label-caps text-emerald-glow uppercase tracking-wider font-bold"
+                      className="font-label-caps text-label-caps text-emerald-glow font-bold"
                     >
                       Plantão de Técnico
                     </span>
                     <span
-                      className="w-2 h-2 rounded-full bg-emerald-glow animate-pulse"
+                      className="w-2 h-2 rounded-full bg-emerald-glow"
                     ></span>
                   </div>
                   <p className="font-body-sm text-sm text-white/80">
@@ -2145,7 +2145,7 @@ export default function Orcamento() {
             </span>
             <div className="flex flex-col">
               <span
-                className="font-label-code text-xs font-bold text-white uppercase tracking-wider"
+                className="font-label-code text-xs font-bold text-white"
               >
                 Espelho Proforma Técnico - {protocolo}
               </span>

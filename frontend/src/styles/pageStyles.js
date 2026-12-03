@@ -4,17 +4,20 @@
 import mainTailwind from "./main.css?inline";
 import orcamentoTailwind from "./orcamento.css?inline";
 import headerTailwind from "./header.css?inline";
-import { mainExtraCss, orcamentoExtraCss } from "./extras";
+import adminTailwind from "./admin.css?inline";
+import { adminExtraCss, mainExtraCss, orcamentoExtraCss } from "./extras";
 
 const THEMES = {
   main: { tailwind: mainTailwind, extra: mainExtraCss },
   // O cabeçalho usa as mesmas classes da config principal também no Orçamento.
   orcamento: { tailwind: orcamentoTailwind + "\n" + headerTailwind, extra: orcamentoExtraCss },
+  // Painel /admin: config e paleta próprias, congeladas (ficou fora da repaginação do site).
+  admin: { tailwind: adminTailwind, extra: adminExtraCss },
 };
 
 export function themeForPath(pathname) {
-  // O painel /admin usa a mesma paleta da página de Orçamento.
-  return pathname.startsWith("/orcamento") || pathname.startsWith("/admin") ? "orcamento" : "main";
+  if (pathname.startsWith("/admin")) return "admin";
+  return pathname.startsWith("/orcamento") ? "orcamento" : "main";
 }
 
 let current = null;

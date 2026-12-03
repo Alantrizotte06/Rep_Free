@@ -25,9 +25,9 @@ export default function FooterOrcamento() {
                   RepSeal
                 </span>
                 <span
-                  className="font-label-caps text-xs text-emerald-glow tracking-widest"
+                  className="font-label-caps text-xs text-emerald-glow"
                 >
-                  VEDAÇÕES INDUSTRIAIS
+                  Vedações industriais
                 </span>
               </div>
             </div>

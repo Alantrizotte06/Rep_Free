@@ -58,9 +58,9 @@ export default function Contato() {
                   className="inline-flex items-center gap-1.5 px-space-xs py-0.5 rounded-lg bg-emerald-glow/20 text-emerald-glow font-bold"
                 >
                   <span
-                    className="w-2 h-2 rounded-full bg-emerald-glow animate-pulse"
+                    className="w-2 h-2 rounded-full bg-emerald-glow"
                   ></span>
-                  CENTRAL TÉCNICA OPERACIONAL
+                  Central técnica
                 </span>
                 <span className="text-on-primary/60 hidden sm:inline">
                   |
@@ -91,7 +91,7 @@ export default function Contato() {
           </section>
           {/* Hero Section */}
           <section
-            className="w-full bg-gradient-to-b from-primary-container via-primary-container/95 to-primary text-on-primary py-space-2xl px-margin relative overflow-hidden"
+            className="w-full bg-primary-container text-on-primary py-space-2xl px-margin relative overflow-hidden rounded-b-[2rem] lg:rounded-b-[2.5rem]"
           >
             <div className="max-w-7xl mx-auto relative z-10">
               <div
@@ -105,7 +105,7 @@ export default function Contato() {
                       contact_support
                     </span>
                     <span>
-                      EQUIPE TÉCNICA • FORNECIMENTO • LOGÍSTICA
+                      Equipe técnica · fornecimento · logística
                     </span>
                   </div>
                   <h1
@@ -121,13 +121,13 @@ export default function Contato() {
                 </div>
                 {/* Quick Access Metric Card */}
                 <div
-                  className="bg-industrial-dark/80 backdrop-blur-md rounded-xl p-space-md shadow-xl lg:min-w-[340px] space-y-space-sm"
+                  className="bg-industrial-dark/80 rounded-xl p-space-md shadow-xl lg:min-w-[340px] space-y-space-sm"
                 >
                   <div
                     className="flex items-center justify-between text-on-primary/70 font-label-caps text-label-caps"
                   >
                     <span>
-                      TEMPO MÉDIO DE RESPOSTA
+                      Tempo médio de resposta
                     </span>
                     <span className="text-emerald-glow font-label-code">
                       {"<"} 15 MINUTOS
@@ -151,7 +151,7 @@ export default function Contato() {
                       <span
                         className="font-label-caps text-[0.7rem] bg-white/10 px-2 py-0.5 rounded text-white/90"
                       >
-                        TELEFONE FIXO
+                        Telefone fixo
                       </span>
                     </a>
                     {" "}
@@ -190,7 +190,7 @@ export default function Contato() {
                   <span
                     className="font-label-caps text-label-caps text-secondary font-bold"
                   >
-                    INFRAESTRUTURA DE COMUNICAÇÃO
+                    Canais de atendimento
                   </span>
                   <h2
                     className="font-headline-xl text-headline-xl text-on-surface"
@@ -223,7 +223,7 @@ export default function Contato() {
                       <span
                         className="font-label-caps text-label-caps text-on-surface-variant font-semibold"
                       >
-                        LOGÍSTICA • RETIRADA EXPRESSA
+                        Logística · retirada expressa
                       </span>
                       <h3
                         className="font-headline-md text-headline-md text-on-surface mt-1"
@@ -288,7 +288,7 @@ export default function Contato() {
                       <span
                         className="font-label-caps text-label-caps text-on-surface-variant font-semibold"
                       >
-                        TELEFONE INDUSTRIAL DEDICADO
+                        Telefone dedicado
                       </span>
                       <h3
                         className="font-headline-md text-headline-md text-on-surface mt-1"
@@ -340,7 +340,7 @@ export default function Contato() {
                       <span
                         className="font-label-caps text-label-caps text-secondary font-bold"
                       >
-                        AGILIDADE EM MANUTENÇÃO
+                        Agilidade em manutenção
                       </span>
                       <h3
                         className="font-headline-md text-headline-md text-on-surface mt-1"
@@ -403,7 +403,7 @@ export default function Contato() {
                       <span
                         className="font-label-caps text-label-caps text-on-surface-variant font-semibold"
                       >
-                        CAIXAS CORPORATIVAS
+                        E-mails
                       </span>
                       <h3
                         className="font-headline-md text-headline-md text-on-surface mt-1"
@@ -416,7 +416,7 @@ export default function Contato() {
                         <span
                           className="text-on-surface-variant text-[0.7rem] block font-bold"
                         >
-                          GERAL • DIRETORIA
+                          Geral · diretoria
                         </span>
                         {" "}
                         <a
@@ -430,7 +430,7 @@ export default function Contato() {
                         <span
                           className="text-on-surface-variant text-[0.7rem] block font-bold"
                         >
-                          COTAÇÕES • PEDIDOS
+                          Cotações · pedidos
                         </span>
                         {" "}
                         <a
@@ -472,7 +472,7 @@ export default function Contato() {
                   <span
                     className="font-label-caps text-label-caps text-secondary font-bold"
                   >
-                    GEOLOCALIZAÇÃO INDUSTRIAL
+                    Como chegar
                   </span>
                   <h2
                     className="font-headline-xl text-headline-xl text-on-surface"
@@ -527,7 +527,7 @@ export default function Contato() {
                     ></iframe>
                     {/* Pin Overlay Tag */}
                     <div
-                      className="absolute top-6 left-6 bg-industrial-dark/95 text-white p-space-md rounded-xl shadow-2xl max-w-xs backdrop-blur-sm"
+                      className="absolute top-6 left-6 bg-industrial-dark/95 text-white p-space-md rounded-xl shadow-2xl max-w-xs"
                     >
                       <div className="flex items-center gap-2 mb-2">
                         <span className="w-3 h-3 rounded-full bg-emerald-glow"></span>
@@ -641,7 +641,7 @@ export default function Contato() {
                         <span
                           className="font-label-caps text-label-caps text-primary font-bold block"
                         >
-                          1. VIA CONTORNO SUL (BR-376 / BR-277)
+                          1. Via Contorno Sul (BR-376 / BR-277)
                         </span>
                         <p>
                           Siga pela via principal de acesso ao bairro até o nosso endereço.
@@ -651,7 +651,7 @@ export default function Contato() {
                         <span
                           className="font-label-caps text-label-caps text-primary font-bold block"
                         >
-                          2. VIA LINHA VERDE / BR-116
+                          2. Via Linha Verde / BR-116
                         </span>
                         <p>
                           Utilize a rota indicada pelo seu aplicativo de navegação até o nosso endereço.
@@ -661,7 +661,7 @@ export default function Contato() {
                         <span
                           className="font-label-caps text-label-caps text-secondary font-bold block"
                         >
-                          3. ÁREA DE ESTACIONAMENTO & CARGA
+                          3. Estacionamento e carga
                         </span>
                         <p>
                           Estacionamento exclusivo frontal para clientes e vaga nivelada para vans e caminhões toco de transportadoras parceiras.
@@ -677,7 +677,7 @@ export default function Contato() {
                       <span
                         className="font-label-caps text-label-caps text-emerald-glow"
                       >
-                        COTAÇÃO PRESENCIAL
+                        Cotação presencial
                       </span>
                       <span className="material-symbols-outlined text-emerald-glow">
                         pin_drop
@@ -716,7 +716,7 @@ export default function Contato() {
                     <span
                       className="font-label-caps text-label-caps text-secondary font-bold"
                     >
-                      PROTOCOLO DE ATENDIMENTO B2B
+                      Atendimento B2B
                     </span>
                     <h2
                       className="font-headline-xl text-headline-xl text-on-surface"
@@ -1006,7 +1006,7 @@ export default function Contato() {
                 <span
                   className="font-label-caps text-label-caps text-secondary font-bold"
                 >
-                  DÚVIDAS FREQUENTES • POLÍTICAS INDUSTRIAIS
+                  Dúvidas frequentes
                 </span>
                 <h2
                   className="font-headline-xl text-headline-xl text-on-surface"

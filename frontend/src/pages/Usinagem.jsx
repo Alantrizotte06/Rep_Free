@@ -86,7 +86,7 @@ export default function Usinagem() {
       >
         {/* HERO SECTION WITH INDUSTRIAL CAD DEPTH */}
         <section
-          className="w-full bg-industrial-dark text-on-primary relative overflow-hidden"
+          className="w-full bg-industrial-dark text-on-primary relative overflow-hidden rounded-b-[2rem] lg:rounded-b-[2.5rem]"
         >
           {/* CAD Precision Grid Overlay (CSS inline SVG) */}
           <div
@@ -108,7 +108,7 @@ export default function Usinagem() {
                     precision_manufacturing
                   </span>
                   <span
-                    className="font-label-caps text-label-caps tracking-widest uppercase"
+                    className="font-label-caps text-label-caps"
                   >
                     Tecnologia Homologada SKF SEAL JET®
                   </span>
@@ -134,11 +134,11 @@ export default function Usinagem() {
                 <div
                   className="grid grid-cols-2 sm:grid-cols-4 gap-space-sm pt-space-xs"
                 >
-                  <div className="bg-white/5 rounded p-space-sm backdrop-blur-sm">
+                  <div className="bg-white/5 rounded p-space-sm">
                     <span
                       className="font-label-caps text-label-caps text-emerald-glow block"
                     >
-                      TEMPO MÉDIO
+                      Tempo médio
                     </span>
                     {" "}
                     <span
@@ -153,11 +153,11 @@ export default function Usinagem() {
                       Usinagem de 1 peça
                     </span>
                   </div>
-                  <div className="bg-white/5 rounded p-space-sm backdrop-blur-sm">
+                  <div className="bg-white/5 rounded p-space-sm">
                     <span
                       className="font-label-caps text-label-caps text-emerald-glow block"
                     >
-                      FAIXA DIMENSIONAL
+                      Faixa dimensional
                     </span>
                     {" "}
                     <span
@@ -172,11 +172,11 @@ export default function Usinagem() {
                       Tolerâncias DIN/ISO
                     </span>
                   </div>
-                  <div className="bg-white/5 rounded p-space-sm backdrop-blur-sm">
+                  <div className="bg-white/5 rounded p-space-sm">
                     <span
                       className="font-label-caps text-label-caps text-emerald-glow block"
                     >
-                      CUSTO DE MOLDE
+                      Custo de molde
                     </span>
                     {" "}
                     <span
@@ -191,11 +191,11 @@ export default function Usinagem() {
                       100% Usinado CNC
                     </span>
                   </div>
-                  <div className="bg-white/5 rounded p-space-sm backdrop-blur-sm">
+                  <div className="bg-white/5 rounded p-space-sm">
                     <span
                       className="font-label-caps text-label-caps text-emerald-glow block"
                     >
-                      LOTE MÍNIMO
+                      Lote mínimo
                     </span>
                     {" "}
                     <span
@@ -246,7 +246,7 @@ export default function Usinagem() {
               {/* Right: CNC Visual Element & Blueprint Display */}
               <div className="lg:col-span-5 relative">
                 <div
-                  className="bg-primary-container/60 rounded-xl p-space-md backdrop-blur-md shadow-2xl relative overflow-hidden"
+                  className="bg-primary-container/60 rounded-xl p-space-md shadow-2xl relative overflow-hidden"
                 >
                   <div className="flex items-center justify-between pb-space-sm">
                     <div className="flex items-center gap-2">
@@ -279,7 +279,7 @@ export default function Usinagem() {
                         <span
                           className="font-label-caps text-label-caps text-emerald-glow"
                         >
-                          SISTEMA SEAL JET
+                          Sistema Seal Jet
                         </span>
                         <p className="font-headline-sm text-body-sm font-semibold">
                           Usinagem simultânea interna, externa e de lábio selante
@@ -292,7 +292,7 @@ export default function Usinagem() {
                     className="grid grid-cols-2 gap-2 text-white/80 font-label-code text-body-sm pt-space-xs"
                   >
                     <div className="bg-black/30 p-2 rounded">
-                      <span className="block text-white/50 text-[10px] uppercase">
+                      <span className="block text-white/50 text-[10px]">
                         Material em Linha
                       </span>
                       {" "}
@@ -301,7 +301,7 @@ export default function Usinagem() {
                       </span>
                     </div>
                     <div className="bg-black/30 p-2 rounded">
-                      <span className="block text-white/50 text-[10px] uppercase">
+                      <span className="block text-white/50 text-[10px]">
                         Faixa de Pressão
                       </span>
                       {" "}
@@ -324,9 +324,9 @@ export default function Usinagem() {
               className="text-center max-w-3xl mx-auto space-y-space-xs mb-space-2xl"
             >
               <span
-                className="font-label-caps text-label-caps text-secondary font-bold tracking-widest uppercase"
+                className="font-label-caps text-label-caps text-secondary font-bold"
               >
-                FLUXO OPERACIONAL INDUSTRIAL
+                Como funciona
               </span>
               <h2
                 className="font-headline-xl text-headline-xl text-primary font-bold"
@@ -509,9 +509,9 @@ export default function Usinagem() {
             >
               <div>
                 <span
-                  className="font-label-caps text-label-caps text-secondary font-bold tracking-widest uppercase"
+                  className="font-label-caps text-label-caps text-secondary font-bold"
                 >
-                  MATÉRIAS-PRIMAS HOMOLOGADAS
+                  Matérias-primas homologadas
                 </span>
                 <h2
                   className="font-headline-xl text-headline-xl text-primary font-bold"
@@ -891,9 +891,9 @@ export default function Usinagem() {
             >
               <div>
                 <span
-                  className="font-label-caps text-label-caps text-secondary font-bold tracking-widest uppercase"
+                  className="font-label-caps text-label-caps text-secondary font-bold"
                 >
-                  CATÁLOGO DE GEOMETRIAS CNC
+                  Catálogo de perfis CNC
                 </span>
                 <h2
                   className="font-headline-xl text-headline-xl text-primary font-bold"
@@ -936,12 +936,12 @@ export default function Usinagem() {
                     <span
                       className="font-label-caps text-label-caps bg-surface-container text-primary px-2 py-0.5 rounded font-bold"
                     >
-                      PERFIL S01-R
+                      Perfil S01-R
                     </span>
                     <span
                       className="font-label-code text-[12px] text-on-surface-variant"
                     >
-                      HASTE / ROD
+                      Haste / rod
                     </span>
                   </div>
                   {/* Technical CAD Diagram SVG */}
@@ -1027,12 +1027,12 @@ export default function Usinagem() {
                     <span
                       className="font-label-caps text-label-caps bg-surface-container text-primary px-2 py-0.5 rounded font-bold"
                     >
-                      PERFIL K01-P
+                      Perfil K01-P
                     </span>
                     <span
                       className="font-label-code text-[12px] text-on-surface-variant"
                     >
-                      ÊMBOLO / PISTON
+                      Êmbolo / piston
                     </span>
                   </div>
                   <div
@@ -1117,12 +1117,12 @@ export default function Usinagem() {
                     <span
                       className="font-label-caps text-label-caps bg-surface-container text-primary px-2 py-0.5 rounded font-bold"
                     >
-                      PERFIL A01-A
+                      Perfil A01-A
                     </span>
                     <span
                       className="font-label-code text-[12px] text-on-surface-variant"
                     >
-                      RASPADOR / WIPER
+                      Raspador / wiper
                     </span>
                   </div>
                   <div
@@ -1197,12 +1197,12 @@ export default function Usinagem() {
                     <span
                       className="font-label-caps text-label-caps bg-surface-container text-primary px-2 py-0.5 rounded font-bold"
                     >
-                      PERFIL R01-R
+                      Perfil R01-R
                     </span>
                     <span
                       className="font-label-code text-[12px] text-on-surface-variant"
                     >
-                      RETENTOR ROTATIVO
+                      Retentor rotativo
                     </span>
                   </div>
                   <div
@@ -1305,9 +1305,9 @@ export default function Usinagem() {
           <div className="max-w-7xl mx-auto px-margin space-y-space-xl">
             <div className="text-center max-w-3xl mx-auto space-y-space-xs">
               <span
-                className="font-label-caps text-label-caps text-secondary font-bold tracking-widest uppercase"
+                className="font-label-caps text-label-caps text-secondary font-bold"
               >
-                ENGENHARIA COMPARATIVA
+                Comparativo
               </span>
               <h2
                 className="font-headline-xl text-headline-xl text-primary font-bold"
@@ -1328,7 +1328,7 @@ export default function Usinagem() {
                 <table className="w-full text-left font-body-md text-body-md">
                   <thead>
                     <tr
-                      className="bg-surface-slate text-primary font-headline-sm text-body-sm uppercase tracking-wider"
+                      className="bg-surface-slate text-primary font-headline-sm text-body-sm"
                     >
                       <th className="py-space-md px-space-lg">
                         Fator Operacional
@@ -1343,7 +1343,7 @@ export default function Usinagem() {
                             verified
                           </span>
                           <span>
-                            SEAL JET (CNC)
+                            Seal Jet (CNC)
                           </span>
                         </div>
                       </th>
@@ -1466,9 +1466,9 @@ export default function Usinagem() {
               <div className="lg:col-span-5 space-y-space-lg">
                 <div>
                   <span
-                    className="font-label-caps text-label-caps text-emerald-glow tracking-widest uppercase"
+                    className="font-label-caps text-label-caps text-emerald-glow"
                   >
-                    MÓDULO DE USINAGEM EXPRESSA
+                    Usinagem expressa
                   </span>
                   <h2
                     className="font-headline-xl text-headline-xl text-white font-bold mt-1"
@@ -1543,9 +1543,9 @@ export default function Usinagem() {
                   className="p-space-md rounded bg-primary-container text-white space-y-space-xs"
                 >
                   <div
-                    className="font-label-caps text-[11px] text-emerald-glow tracking-wider"
+                    className="font-label-caps text-[11px] text-emerald-glow"
                   >
-                    CANAL DIRETO ENGENHARIA CNC
+                    Fale com a engenharia CNC
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="font-headline-md text-headline-md font-bold">
@@ -1578,9 +1578,9 @@ export default function Usinagem() {
                 >
                   <div className="border-b-0 pb-space-xs">
                     <span
-                      className="font-label-caps text-label-caps text-secondary uppercase font-bold tracking-wider"
+                      className="font-label-caps text-label-caps text-secondary font-bold"
                     >
-                      FORMULÁRIO DE ENCOMENDA
+                      Formulário de encomenda
                     </span>
                     <h3
                       className="font-headline-md text-headline-md text-primary font-bold"
@@ -1853,7 +1853,7 @@ export default function Usinagem() {
                     <span
                       className="font-label-caps text-[10px] bg-urgent-red/10 text-urgent-red px-2 py-0.5 rounded font-bold"
                     >
-                      ALTA PRIORIDADE
+                      Alta prioridade
                     </span>
                   </div>
                   {/* Submit Button */}
@@ -1896,9 +1896,9 @@ export default function Usinagem() {
             >
               <div className="lg:col-span-6 space-y-space-md">
                 <span
-                  className="font-label-caps text-label-caps text-secondary font-bold tracking-widest uppercase"
+                  className="font-label-caps text-label-caps text-secondary font-bold"
                 >
-                  INFRAESTRUTURA TÉCNICA PRÓPRIA
+                  Infraestrutura técnica própria
                 </span>
                 <h2
                   className="font-headline-xl text-headline-xl text-primary font-bold"
@@ -1990,9 +1990,9 @@ export default function Usinagem() {
                     className="bg-primary-container text-white rounded-xl p-space-md shadow-sm"
                   >
                     <span
-                      className="font-label-caps text-[11px] text-emerald-glow tracking-wider uppercase block"
+                      className="font-label-caps text-[11px] text-emerald-glow block"
                     >
-                      RIGOR DE MEDIÇÃO
+                      Rigor de medição
                     </span>
                     {" "}
                     <span
@@ -2024,9 +2024,9 @@ export default function Usinagem() {
           <div className="max-w-4xl mx-auto px-margin space-y-space-xl">
             <div className="text-center space-y-space-xs">
               <span
-                className="font-label-caps text-label-caps text-secondary font-bold tracking-widest uppercase"
+                className="font-label-caps text-label-caps text-secondary font-bold"
               >
-                DÚVIDAS FREQUENTES
+                Dúvidas frequentes
               </span>
               <h2
                 className="font-headline-xl text-headline-xl text-primary font-bold"

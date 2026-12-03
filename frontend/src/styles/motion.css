@@ -21,10 +21,10 @@
   transform: translateY(-100%);
 }
 .rh-header[data-rolado="true"] {
-  box-shadow: 0 10px 30px -12px rgba(0, 40, 20, 0.25);
+  box-shadow: 0 6px 24px -14px rgba(16, 32, 24, 0.18);
 }
 html.dark .rh-header[data-rolado="true"] {
-  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 6px 24px -14px rgba(0, 0, 0, 0.6);
 }
 
 /* Barra de progresso de leitura, na borda inferior do cabeçalho. */
@@ -36,8 +36,8 @@ html.dark .rh-header[data-rolado="true"] {
   width: 100%;
   transform-origin: 0 50%;
   transform: scaleX(var(--rh-p, 0));
-  background: linear-gradient(90deg, var(--rh-accent), var(--rh-accent-2));
-  box-shadow: 0 0 10px rgba(98, 223, 125, 0.55);
+  background: var(--rh-accent);
+  opacity: 0.7;
   pointer-events: none;
 }
 
@@ -46,8 +46,7 @@ html.dark .rh-header[data-rolado="true"] {
   transition: transform 0.4s var(--rh-ease), filter 0.4s ease;
 }
 .rh-logo:hover img {
-  transform: scale(1.04);
-  filter: drop-shadow(0 4px 10px rgba(0, 110, 45, 0.25));
+  transform: scale(1.03);
 }
 
 /* Navegação desktop: pílula do link ativo desliza entre os itens; outra segue o mouse. */
@@ -60,7 +59,7 @@ html.dark .rh-header[data-rolado="true"] {
   top: 0;
   left: 0;
   height: 100%;
-  border-radius: 0.6rem;
+  border-radius: 0.75rem;
   pointer-events: none;
   transform: translateX(var(--x, 0));
   width: var(--w, 0);
@@ -70,17 +69,6 @@ html.dark .rh-header[data-rolado="true"] {
     transform 0.55s var(--rh-ease),
     width 0.55s var(--rh-ease),
     opacity 0.3s ease;
-}
-.rh-pilula::after {
-  /* Traço luminoso sob o item ativo. */
-  content: "";
-  position: absolute;
-  left: 22%;
-  right: 22%;
-  bottom: -9px;
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, transparent, var(--rh-accent-2), transparent);
 }
 .rh-hover {
   opacity: 0;
@@ -97,31 +85,18 @@ html.dark .rh-header[data-rolado="true"] {
   z-index: 1;
 }
 
-/* Botão "Cotar Agora": brilho que atravessa o botão no hover. */
+/* Botão "Cotar Agora": leve elevação no hover, sem brilho. */
 .rh-brilho {
   position: relative;
-  overflow: hidden;
   transition:
     transform 0.3s var(--rh-ease),
     box-shadow 0.3s ease,
     background-color 0.2s ease,
     color 0.2s ease;
 }
-.rh-brilho::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  transform: translateX(-120%) skewX(-20deg);
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
-  pointer-events: none;
-}
 .rh-brilho:hover {
   transform: translateY(-1px);
-  box-shadow: 0 8px 20px -6px rgba(0, 110, 45, 0.55);
-}
-.rh-brilho:hover::before {
-  transition: transform 0.7s var(--rh-ease);
-  transform: translateX(120%) skewX(-20deg);
+  box-shadow: 0 8px 18px -10px rgba(0, 80, 35, 0.45);
 }
 
 /* Ícone de tema gira ao trocar. */
@@ -229,12 +204,11 @@ html.dark .rh-header[data-rolado="true"] {
   position: fixed;
   top: 0;
   left: 0;
-  height: 3px;
+  height: 2px;
   width: 100%;
   z-index: 100;
   transform-origin: 0 50%;
-  background: linear-gradient(90deg, var(--rh-accent), var(--rh-accent-2), #b8efcd);
-  box-shadow: 0 0 12px rgba(98, 223, 125, 0.7);
+  background: var(--rh-accent);
   pointer-events: none;
   animation: rh-carga 0.7s var(--rh-ease) forwards;
 }
@@ -253,7 +227,6 @@ html.dark .rh-header[data-rolado="true"] {
   .rh-menu li,
   .rh-burger span,
   .rh-brilho,
-  .rh-brilho::before,
   .rh-logo img {
     transition: none !important;
   }

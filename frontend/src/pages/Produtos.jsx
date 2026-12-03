@@ -49,7 +49,7 @@ export default function Produtos() {
         <div className="flex flex-col w-full">
           {/* Technical Header & Rapid Search Hub */}
           <section
-            className="w-full bg-industrial-dark text-on-primary py-space-xl px-margin relative overflow-hidden"
+            className="w-full bg-industrial-dark text-on-primary py-space-xl px-margin relative overflow-hidden rounded-b-[2rem] lg:rounded-b-[2.5rem]"
           >
             {/* Laser-grid ambient detail */}
             <div
@@ -66,7 +66,7 @@ export default function Produtos() {
                     <span className="material-symbols-outlined text-[16px]">
                       verified
                     </span>
-                    SISTEMAS HIDRÁULICOS, PNEUMÁTICOS E ROTATIVOS
+                    Sistemas hidráulicos, pneumáticos e rotativos
                   </div>
                   <h1
                     className="font-headline-xl text-headline-xl text-white tracking-tight"
@@ -81,13 +81,13 @@ export default function Produtos() {
                 </div>
                 {/* Metric badges block */}
                 <div
-                  className="grid grid-cols-3 gap-space-sm bg-white/5 p-space-md rounded-xl backdrop-blur-sm"
+                  className="grid grid-cols-3 gap-space-sm bg-white/5 p-space-md rounded-xl"
                 >
                   <div className="space-y-0.5">
                     <span
                       className="block font-label-caps text-label-caps text-on-primary/60"
                     >
-                      PRESSÃO MÁX.
+                      Pressão máx.
                     </span>
                     {" "}
                     <span
@@ -100,7 +100,7 @@ export default function Produtos() {
                     <span
                       className="block font-label-caps text-label-caps text-on-primary/60"
                     >
-                      TEMPERATURA
+                      Temperatura
                     </span>
                     {" "}
                     <span className="font-headline-md text-headline-md text-white">
@@ -111,7 +111,7 @@ export default function Produtos() {
                     <span
                       className="block font-label-caps text-label-caps text-on-primary/60"
                     >
-                      TEMPO CNC
+                      Tempo CNC
                     </span>
                     {" "}
                     <span
@@ -242,7 +242,7 @@ export default function Produtos() {
                   <span
                     className="font-label-caps text-label-caps text-secondary font-bold"
                   >
-                    ESPECIFICAÇÕES RIGOROSAS DIN / ISO / SAE
+                    Especificações DIN, ISO e SAE
                   </span>
                   <h2
                     className="font-headline-lg text-headline-lg text-primary tracking-tight"
@@ -308,7 +308,7 @@ export default function Produtos() {
                     <div className="space-y-space-xs">
                       <div className="flex items-center justify-between">
                         <span className="font-label-caps text-label-caps text-secondary">
-                          EIXOS ROTATIVOS E REDUTORES
+                          Eixos rotativos e redutores
                         </span>
                         <span
                           className="font-label-code text-body-sm text-on-surface-variant"
@@ -412,7 +412,7 @@ export default function Produtos() {
                       <span
                         className="px-2 py-0.5 rounded bg-secondary-fixed text-on-secondary-fixed font-label-caps text-label-caps font-bold"
                       >
-                        HEAVY DUTY
+                        Heavy duty
                       </span>
                     </div>
                     <div
@@ -427,7 +427,7 @@ export default function Produtos() {
                     <div className="space-y-space-xs">
                       <div className="flex items-center justify-between">
                         <span className="font-label-caps text-label-caps text-secondary">
-                          CILINDROS PESADOS & PRENSAS
+                          Cilindros pesados e prensas
                         </span>
                         <span
                           className="font-label-code text-body-sm text-on-surface-variant"
@@ -531,7 +531,7 @@ export default function Produtos() {
                       <span
                         className="px-2 py-0.5 rounded bg-urgent-red text-white font-label-caps text-label-caps font-bold"
                       >
-                        FLUIDOS CORROSIVOS
+                        Fluidos corrosivos
                       </span>
                     </div>
                     <div
@@ -546,7 +546,7 @@ export default function Produtos() {
                     <div className="space-y-space-xs">
                       <div className="flex items-center justify-between">
                         <span className="font-label-caps text-label-caps text-secondary">
-                          INDÚSTRIA QUÍMICA & ÓLEO & GÁS
+                          Indústria química, óleo e gás
                         </span>
                         <span
                           className="font-label-code text-body-sm text-on-surface-variant"
@@ -665,7 +665,7 @@ export default function Produtos() {
                     <div className="space-y-space-xs">
                       <div className="flex items-center justify-between">
                         <span className="font-label-caps text-label-caps text-secondary">
-                          VEDAÇÃO ESTÁTICA & QUASE-ESTÁTICA
+                          Vedação estática e quase-estática
                         </span>
                         <span
                           className="font-label-code text-body-sm text-on-surface-variant"
@@ -784,7 +784,7 @@ export default function Produtos() {
                     <div className="space-y-space-xs">
                       <div className="flex items-center justify-between">
                         <span className="font-label-caps text-label-caps text-secondary">
-                          USINAGEM SOB MEDIDA CNC
+                          Usinagem CNC sob medida
                         </span>
                         <span
                           className="font-label-code text-body-sm text-on-surface-variant"
@@ -888,7 +888,7 @@ export default function Produtos() {
                       <span
                         className="px-2 py-0.5 rounded bg-outline-variant text-on-surface font-label-caps text-label-caps font-bold"
                       >
-                        PROTEÇÃO DE HASTE
+                        Proteção de haste
                       </span>
                     </div>
                     <div
@@ -903,7 +903,7 @@ export default function Produtos() {
                     <div className="space-y-space-xs">
                       <div className="flex items-center justify-between">
                         <span className="font-label-caps text-label-caps text-secondary">
-                          PROTEÇÃO CONTRA CONTAMINANTES
+                          Proteção contra contaminantes
                         </span>
                         <span
                           className="font-label-code text-body-sm text-on-surface-variant"
@@ -1003,7 +1003,7 @@ export default function Produtos() {
                     <span className="material-symbols-outlined text-[16px]">
                       science
                     </span>
-                    ENGENHARIA DE MATERIAIS
+                    Engenharia de materiais
                   </div>
                   <h2
                     className="font-headline-lg text-headline-lg text-on-surface"

@@ -22,9 +22,9 @@ export default function FooterDefault() {
                   RepSeal
                 </span>
                 <span
-                  className="font-label-caps text-label-caps text-emerald-glow tracking-widest"
+                  className="font-label-caps text-label-caps text-emerald-glow"
                 >
-                  VEDAÇÕES INDUSTRIAIS
+                  Vedações industriais
                 </span>
               </div>
             </div>

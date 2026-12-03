@@ -70,11 +70,25 @@ export default {
       }),
       textColor: coresTextoMarca,
       borderColor: coresTextoMarca,
+      // Cantos mais arredondados (antes quase retos): botões e campos em lg, cartões em xl/2xl.
       borderRadius: {
-        DEFAULT: "0.125rem",
-        lg: "0.25rem",
-        xl: "0.5rem",
-        full: "0.75rem",
+        DEFAULT: "0.5rem",
+        md: "0.625rem",
+        lg: "0.75rem",
+        xl: "1rem",
+        "2xl": "1.25rem",
+        "3xl": "1.75rem",
+        full: "9999px",
+      },
+      // Sombras suaves e difusas, com leve tom do verde-escuro da marca.
+      boxShadow: {
+        sm: "0 1px 2px 0 rgb(16 32 24 / 0.05)",
+        DEFAULT: "0 1px 3px 0 rgb(16 32 24 / 0.06), 0 1px 2px -1px rgb(16 32 24 / 0.04)",
+        md: "0 4px 14px -4px rgb(16 32 24 / 0.08)",
+        lg: "0 10px 28px -8px rgb(16 32 24 / 0.10)",
+        xl: "0 18px 40px -14px rgb(16 32 24 / 0.14)",
+        "2xl": "0 28px 60px -20px rgb(16 32 24 / 0.18)",
+        inner: "inset 0 1px 2px 0 rgb(16 32 24 / 0.05)",
       },
       spacing: {
         "gutter-mobile": "1rem",
@@ -90,18 +104,18 @@ export default {
         gutter: "1.5rem",
       },
       fontFamily: {
-        "headline-md": ["Space Grotesk"],
-        "body-lg": ["Inter"],
-        "label-caps": ["Space Grotesk"],
-        "headline-lg": ["Space Grotesk"],
-        "display-hero-mobile": ["Space Grotesk"],
-        "body-md": ["Inter"],
-        "headline-sm": ["Space Grotesk"],
-        "display-hero": ["Space Grotesk"],
-        "headline-xl-mobile": ["Space Grotesk"],
-        "body-sm": ["Inter"],
-        "headline-xl": ["Space Grotesk"],
-        "label-code": ["Space Grotesk"],
+        "headline-md": ["Manrope", "Inter", "sans-serif"],
+        "body-lg": ["Inter", "sans-serif"],
+        "label-caps": ["Inter", "sans-serif"],
+        "headline-lg": ["Manrope", "Inter", "sans-serif"],
+        "display-hero-mobile": ["Manrope", "Inter", "sans-serif"],
+        "body-md": ["Inter", "sans-serif"],
+        "headline-sm": ["Manrope", "Inter", "sans-serif"],
+        "display-hero": ["Manrope", "Inter", "sans-serif"],
+        "headline-xl-mobile": ["Manrope", "Inter", "sans-serif"],
+        "body-sm": ["Inter", "sans-serif"],
+        "headline-xl": ["Manrope", "Inter", "sans-serif"],
+        "label-code": ["Inter", "sans-serif"],
       },
       fontSize: {
         "headline-md": [
@@ -121,11 +135,11 @@ export default {
           },
         ],
         "label-caps": [
-          "0.75rem",
+          "0.8125rem",
           {
-            lineHeight: "1rem",
-            letterSpacing: "0.08em",
-            fontWeight: "700",
+            lineHeight: "1.25rem",
+            letterSpacing: "0em",
+            fontWeight: "600",
           },
         ],
         "headline-lg": [
@@ -187,8 +201,8 @@ export default {
         "label-code": [
           "0.8125rem",
           {
-            lineHeight: "1.2rem",
-            letterSpacing: "0.02em",
+            lineHeight: "1.25rem",
+            letterSpacing: "0em",
             fontWeight: "500",
           },
         ],

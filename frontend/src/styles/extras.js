@@ -1,7 +1,7 @@
 // CSS próprio de cada página HTML original (blocos <style>), aplicado sem passar pelo Tailwind
 // para manter exatamente o mesmo comportamento de cascata (inclusive o @layer nativo).
 // O CSS do tema claro/escuro (variáveis de cor) vem antes, nas duas versões.
-import { temaCss } from "./theme";
+import { temaCss, temaCssAdmin } from "./theme";
 
 export const mainExtraCss = `${temaCss}
       @layer base {
@@ -111,3 +111,6 @@ export const orcamentoExtraCss = `${temaCss}
         }
       }
 `;
+
+// Painel /admin: mesmo CSS do Orçamento, com a paleta clara antiga (o painel ficou fora da repaginação).
+export const adminExtraCss = orcamentoExtraCss.replace(temaCss, temaCssAdmin);

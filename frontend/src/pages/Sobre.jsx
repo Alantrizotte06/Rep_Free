@@ -16,7 +16,7 @@ export default function Sobre() {
         <div className="flex flex-col w-full">
           {/* Top Hero Header with Technical Breadcrumb & Industrial Scrim */}
           <section
-            className="relative w-full bg-industrial-dark text-on-primary overflow-hidden -mt-20 pt-32 pb-20 lg:pb-28"
+            className="relative w-full bg-industrial-dark text-on-primary overflow-hidden -mt-20 pt-32 pb-20 lg:pb-28 rounded-b-[2rem] lg:rounded-b-[2.5rem]"
           >
             {/* Fine laser-green matrix background grid (CSS gradient) */}
             <div
@@ -25,7 +25,7 @@ export default function Sobre() {
             <div className="relative max-w-7xl mx-auto px-margin">
               {/* Breadcrumb Bar */}
               <nav
-                className="flex items-center gap-space-xs font-label-caps text-label-caps text-tertiary-fixed mb-6 tracking-widest uppercase"
+                className="flex items-center gap-space-xs font-label-caps text-label-caps text-tertiary-fixed mb-6"
               >
                 <Link
                   className="hover:text-emerald-glow transition-colors"
@@ -56,10 +56,10 @@ export default function Sobre() {
               >
                 <div className="lg:col-span-8 space-y-space-md">
                   <div
-                    className="inline-flex items-center gap-2 px-3 py-1 rounded bg-primary-container/80 text-emerald-glow text-label-caps tracking-widest uppercase font-semibold"
+                    className="inline-flex items-center gap-2 px-3 py-1 rounded bg-primary-container/80 text-emerald-glow text-label-caps font-semibold"
                   >
                     <span
-                      className="h-2 w-2 rounded-full bg-emerald-glow animate-pulse"
+                      className="h-2 w-2 rounded-full bg-emerald-glow"
                     ></span>
                     Engenharia de Vedações & Usinagem de Precisão
                   </div>
@@ -76,11 +76,11 @@ export default function Sobre() {
                 </div>
                 {/* Quick Spec Badge Box */}
                 <div
-                  className="lg:col-span-4 bg-primary-container/60 backdrop-blur-md p-6 rounded-xl space-y-4 shadow-xl"
+                  className="lg:col-span-4 bg-primary-container/60 p-6 rounded-xl space-y-4 shadow-xl"
                 >
                   <div className="flex items-center justify-between pb-3">
                     <span
-                      className="font-label-caps text-label-caps text-tertiary-fixed uppercase"
+                      className="font-label-caps text-label-caps text-tertiary-fixed"
                     >
                       Polo Industrial
                     </span>
@@ -160,7 +160,7 @@ export default function Sobre() {
                     className="absolute inset-0 bg-gradient-to-t from-industrial-dark/80 via-transparent to-transparent flex flex-col justify-end p-6 md:p-8"
                   >
                     <span
-                      className="font-label-caps text-label-caps text-emerald-glow tracking-widest uppercase"
+                      className="font-label-caps text-label-caps text-emerald-glow"
                     >
                       Sede Fabril Própria
                     </span>
@@ -187,7 +187,7 @@ export default function Sobre() {
                 >
                   <div>
                     <div
-                      className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-secondary-container/30 text-secondary font-label-caps text-label-caps tracking-wider uppercase mb-4"
+                      className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-secondary-container/30 text-secondary font-label-caps text-label-caps mb-4"
                     >
                       <span>
                         Escala Operacional Comprovada
@@ -295,7 +295,7 @@ export default function Sobre() {
               >
                 <div>
                   <span
-                    className="font-label-caps text-label-caps text-secondary font-bold tracking-widest uppercase"
+                    className="font-label-caps text-label-caps text-secondary font-bold"
                   >
                     Aplicações Severas
                   </span>
@@ -436,7 +436,7 @@ export default function Sobre() {
           <section className="max-w-7xl mx-auto px-margin mb-24">
             <div className="text-center max-w-3xl mx-auto mb-16">
               <span
-                className="font-label-caps text-label-caps text-secondary font-bold tracking-widest uppercase"
+                className="font-label-caps text-label-caps text-secondary font-bold"
               >
                 Pilares Institucionais
               </span>
@@ -642,7 +642,7 @@ export default function Sobre() {
                       src="https://lh3.googleusercontent.com/aida-public/AB6AXuBnGSBLKbuHX6R4luZ1KQ8yPcWwxM2XoKn-ozHlRUw46UbLTZlMf_BOzEQ7Z3BOc76beC1oRE18876KTVPHolUSEOMD98uLyrhhhuhJpBbKLp_gyAbPceSTHCzxrhTDjcPgRpUUIbc7nsmeFqYIiHW2isrt7bLQsGqq48m9ftRMJg21P2nADSJpjQmUZDpCPr6-iS46dsaG4aWE4vDiGEWF35ZT2cR98ntEYxW-aLNKTcpOxlGAgSrOzw"
                      />
                     <div
-                      className="absolute top-4 left-4 bg-primary-container/90 backdrop-blur px-3 py-1 rounded text-white font-label-caps text-label-caps tracking-widest uppercase"
+                      className="absolute top-4 left-4 bg-primary-container/90 px-3 py-1 rounded text-white font-label-caps text-label-caps"
                     >
                       SKF Seal Jet CNC
                     </div>
@@ -672,7 +672,7 @@ export default function Sobre() {
                 {/* Technical Description & Capabilities */}
                 <div className="lg:col-span-6 space-y-6">
                   <div
-                    className="inline-flex items-center gap-2 px-3 py-1 rounded bg-white/10 text-emerald-glow font-label-caps text-label-caps tracking-widest uppercase"
+                    className="inline-flex items-center gap-2 px-3 py-1 rounded bg-white/10 text-emerald-glow font-label-caps text-label-caps"
                   >
                     <span className="material-symbols-outlined text-[16px]">
                       precision_manufacturing
@@ -763,7 +763,7 @@ export default function Sobre() {
             >
               <div>
                 <span
-                  className="font-label-caps text-label-caps text-secondary font-bold tracking-widest uppercase"
+                  className="font-label-caps text-label-caps text-secondary font-bold"
                 >
                   Por que Escolher a Empresa
                 </span>
@@ -917,7 +917,7 @@ export default function Sobre() {
                   </p>
                 </div>
                 <span
-                  className="inline-flex items-center gap-1.5 font-label-caps text-label-caps text-outline uppercase"
+                  className="inline-flex items-center gap-1.5 font-label-caps text-label-caps text-outline"
                 >
                   <span
                     className="material-symbols-outlined text-[16px] text-secondary"
@@ -986,7 +986,7 @@ export default function Sobre() {
                   <span
                     className="font-label-caps text-label-caps text-primary-container font-bold block"
                   >
-                    SILICONE (VMQ)
+                    Silicone (VMQ)
                   </span>
                   {" "}
                   <span
@@ -1016,7 +1016,7 @@ export default function Sobre() {
             <div className="max-w-7xl mx-auto px-margin">
               <div className="max-w-2xl mb-12">
                 <span
-                  className="font-label-caps text-label-caps text-secondary font-bold tracking-widest uppercase"
+                  className="font-label-caps text-label-caps text-secondary font-bold"
                 >
                   Evolução Contínua
                 </span>
@@ -1109,18 +1109,15 @@ export default function Sobre() {
           {/* Dual Action CTA: Visita Técnica & Cotação Imediata */}
           <section className="max-w-7xl mx-auto px-margin py-20 w-full">
             <div
-              className="bg-industrial-dark text-on-primary rounded-2xl p-8 md:p-14 relative overflow-hidden shadow-2xl"
+              className="bg-industrial-dark text-on-primary rounded-3xl p-8 md:p-14 relative overflow-hidden"
             >
               {/* Decorative background wave/circle */}
-              <div
-                className="absolute -right-20 -top-20 w-96 h-96 rounded-full bg-primary-container/40 blur-3xl pointer-events-none"
-              ></div>
               <div
                 className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
               >
                 <div className="lg:col-span-8 space-y-4">
                   <span
-                    className="inline-flex items-center gap-2 px-3 py-1 rounded bg-secondary text-white font-label-caps text-label-caps tracking-widest uppercase"
+                    className="inline-flex items-center gap-2 px-3 py-1 rounded bg-secondary text-white font-label-caps text-label-caps"
                   >
                     Canal Direto de Engenharia
                   </span>
@@ -1165,7 +1162,7 @@ export default function Sobre() {
                   </div>
                 </div>
                 <div
-                  className="lg:col-span-4 bg-surface-card/10 backdrop-blur-md p-6 rounded-xl space-y-4"
+                  className="lg:col-span-4 bg-surface-card/10 p-6 rounded-xl space-y-4"
                 >
                   <h4
                     className="font-headline-sm text-headline-sm text-white font-semibold flex items-center gap-2"

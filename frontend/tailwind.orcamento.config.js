@@ -1,4 +1,5 @@
-// Config Tailwind da página de Orçamento (idêntica à original, com plugins forms e container-queries).
+// Config Tailwind da página de Orçamento (com plugins forms e container-queries).
+// Fontes, cantos e sombras iguais aos da config principal (visual repaginado).
 import { comTema, coresTextoMarca } from "./src/styles/theme.js";
 import forms from "@tailwindcss/forms";
 import containerQueries from "@tailwindcss/container-queries";
@@ -8,7 +9,6 @@ export default {
   content: [
     "./src/pages/Orcamento.jsx",
     "./src/components/FooterOrcamento.jsx",
-    "./src/pages/admin/**/*.jsx",
     "./src/components/ThemeToggle.jsx",
   ],
   plugins: [forms, containerQueries],
@@ -43,15 +43,35 @@ export default {
       textColor: coresTextoMarca,
       borderColor: coresTextoMarca,
       fontFamily: {
-        "headline-lg": ["Space Grotesk", "sans-serif"],
-        "headline-sm": ["Space Grotesk", "sans-serif"],
-        "headline-md": ["Space Grotesk", "sans-serif"],
-        "headline-xl": ["Space Grotesk", "sans-serif"],
-        "label-caps": ["Space Grotesk", "sans-serif"],
-        "label-code": ["Space Grotesk", "monospace"],
+        "headline-lg": ["Manrope", "Inter", "sans-serif"],
+        "headline-sm": ["Manrope", "Inter", "sans-serif"],
+        "headline-md": ["Manrope", "Inter", "sans-serif"],
+        "headline-xl": ["Manrope", "Inter", "sans-serif"],
+        "label-caps": ["Inter", "sans-serif"],
+        "label-code": ["Inter", "sans-serif"],
         "body-lg": ["Inter", "sans-serif"],
         "body-md": ["Inter", "sans-serif"],
         "body-sm": ["Inter", "sans-serif"],
+      },
+      // Cantos mais arredondados (antes quase retos): botões e campos em lg, cartões em xl/2xl.
+      borderRadius: {
+        DEFAULT: "0.5rem",
+        md: "0.625rem",
+        lg: "0.75rem",
+        xl: "1rem",
+        "2xl": "1.25rem",
+        "3xl": "1.75rem",
+        full: "9999px",
+      },
+      // Sombras suaves e difusas, com leve tom do verde-escuro da marca.
+      boxShadow: {
+        sm: "0 1px 2px 0 rgb(16 32 24 / 0.05)",
+        DEFAULT: "0 1px 3px 0 rgb(16 32 24 / 0.06), 0 1px 2px -1px rgb(16 32 24 / 0.04)",
+        md: "0 4px 14px -4px rgb(16 32 24 / 0.08)",
+        lg: "0 10px 28px -8px rgb(16 32 24 / 0.10)",
+        xl: "0 18px 40px -14px rgb(16 32 24 / 0.14)",
+        "2xl": "0 28px 60px -20px rgb(16 32 24 / 0.18)",
+        inner: "inset 0 1px 2px 0 rgb(16 32 24 / 0.05)",
       },
       spacing: {
         "space-xs": "0.25rem",

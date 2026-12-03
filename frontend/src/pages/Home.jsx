@@ -15,48 +15,8 @@ export default function Home() {
         <div className="flex flex-col w-full">
           {/* HERO SECTION TÉCNICO DE ALTO IMPACTO */}
           <section
-            className="relative overflow-hidden bg-industrial-dark text-on-primary py-space-2xl md:py-space-3xl"
+            className="relative overflow-hidden bg-industrial-dark text-on-primary py-space-2xl md:py-space-3xl rounded-b-[2rem] lg:rounded-b-[2.5rem]"
           >
-            {/* Grade Decorativa Industrial Vector */}
-            <div className="absolute inset-0 opacity-10 pointer-events-none">
-              <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                  <pattern
-                    height="40"
-                    id="industrial-grid"
-                    patternUnits="userSpaceOnUse"
-                    width="40"
-                  >
-                    <path
-                      d="M 40 0 L 0 0 0 40"
-                      fill="none"
-                      stroke="#10b981"
-                      strokeWidth="0.75"
-                    ></path>
-                    {" "}
-                    <circle
-                      cx="40"
-                      cy="40"
-                      fill="#10b981"
-                      r="1.5"
-                    ></circle>
-                  </pattern>
-                </defs>
-                {" "}
-                <rect
-                  fill="url(#industrial-grid)"
-                  height="100%"
-                  width="100%"
-                ></rect>
-              </svg>
-            </div>
-            {/* Círculos de Difusão Gradiente Suave */}
-            <div
-              className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-primary-container opacity-40 blur-3xl pointer-events-none"
-            ></div>
-            <div
-              className="absolute top-1/2 -right-32 w-80 h-80 rounded-full bg-emerald-glow opacity-15 blur-3xl pointer-events-none"
-            ></div>
             <div className="relative max-w-7xl mx-auto px-margin">
               <div
                 className="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-center"
@@ -64,12 +24,9 @@ export default function Home() {
                 {/* Coluna de Texto & Proposta de Valor */}
                 <div className="lg:col-span-7 space-y-space-lg">
                   <div
-                    className="inline-flex items-center gap-space-xs px-space-sm py-1 rounded-full bg-primary-container/80 text-emerald-glow font-label-caps text-label-caps border border-emerald-glow/30"
+                    className="inline-flex items-center px-3 py-1 rounded-full bg-white/10 text-white/85 font-label-caps text-label-caps"
                   >
-                    <span
-                      className="inline-block w-2 h-2 rounded-full bg-emerald-glow animate-pulse"
-                    ></span>
-                    USINAGEM CNC EXPRESSA • CENTRO TÉCNICO PRÓPRIO
+                    Usinagem CNC expressa · centro técnico próprio
                   </div>
                   <div className="space-y-space-xs">
                     <h1
@@ -117,7 +74,7 @@ export default function Home() {
                     className="grid grid-cols-3 gap-space-sm pt-space-md border-t border-white/10"
                   >
                     <div
-                      className="min-w-0 bg-white/5 p-space-sm rounded-lg backdrop-blur-sm break-words"
+                      className="min-w-0 bg-white/5 p-space-sm rounded-lg break-words"
                     >
                       <div
                         className="font-headline-lg text-lg sm:text-headline-lg text-secondary-fixed font-bold leading-tight sm:leading-none"
@@ -129,7 +86,7 @@ export default function Home() {
                       </div>
                     </div>
                     <div
-                      className="min-w-0 bg-white/5 p-space-sm rounded-lg backdrop-blur-sm break-words"
+                      className="min-w-0 bg-white/5 p-space-sm rounded-lg break-words"
                     >
                       <div
                         className="font-headline-lg text-lg sm:text-headline-lg text-emerald-glow font-bold leading-tight sm:leading-none"
@@ -141,7 +98,7 @@ export default function Home() {
                       </div>
                     </div>
                     <div
-                      className="min-w-0 bg-white/5 p-space-sm rounded-lg backdrop-blur-sm break-words"
+                      className="min-w-0 bg-white/5 p-space-sm rounded-lg break-words"
                     >
                       <div
                         className="font-headline-lg text-lg sm:text-headline-lg text-secondary-fixed-dim font-bold leading-tight sm:leading-none"
@@ -172,13 +129,13 @@ export default function Home() {
                       ></div>
                       {/* Cartão Flutuante de Especificação Técnica */}
                       <div
-                        className="absolute bottom-4 left-4 right-4 bg-industrial-dark/95 backdrop-blur-md p-space-md rounded-lg border border-emerald-glow/30"
+                        className="absolute bottom-4 left-4 right-4 bg-industrial-dark/95 p-space-md rounded-xl border border-white/10"
                       >
                         <div className="flex items-center justify-between">
                           <span
                             className="font-label-caps text-[0.6875rem] text-emerald-glow"
                           >
-                            SISTEMA SEAL JET DD
+                            Sistema Seal Jet DD
                           </span>
                           <span className="font-label-code text-body-sm text-white/80">
                             Tolerância DIN ISO 2768
@@ -202,7 +159,7 @@ export default function Home() {
                             NBR 90
                           </span>
                           <span className="inline-block px-1.5 py-0.5 rounded bg-white/10">
-                            PTFE + BRONZE
+                            PTFE + bronze
                           </span>
                         </div>
                       </div>
@@ -222,7 +179,7 @@ export default function Home() {
               >
                 <div className="space-y-space-xs max-w-2xl">
                   <div
-                    className="inline-block font-label-caps text-label-caps text-secondary uppercase font-bold tracking-widest"
+                    className="inline-block font-label-caps text-label-caps text-secondary font-bold"
                   >
                     Catálogo Industrial Especializado
                   </div>
@@ -273,7 +230,7 @@ export default function Home() {
                       <span
                         className="font-label-caps text-label-caps px-2 py-1 rounded bg-surface-container-low text-primary border border-border-subtle"
                       >
-                        SISTEMAS ROTATIVOS
+                        Sistemas rotativos
                       </span>
                       <span
                         className="material-symbols-outlined text-secondary text-[24px]"
@@ -341,7 +298,7 @@ export default function Home() {
                       <span
                         className="font-label-caps text-label-caps px-2 py-1 rounded bg-surface-container-low text-primary border border-border-subtle"
                       >
-                        RECIPROCANTE • CILINDROS
+                        Reciprocante · cilindros
                       </span>
                       <span
                         className="material-symbols-outlined text-secondary text-[24px]"
@@ -409,7 +366,7 @@ export default function Home() {
                       <span
                         className="font-label-caps text-label-caps px-2 py-1 rounded bg-surface-container-low text-primary border border-border-subtle"
                       >
-                        ALTA TEMPERATURA • QUÍMICA
+                        Alta temperatura · química
                       </span>
                       <span
                         className="material-symbols-outlined text-secondary text-[24px]"
@@ -477,7 +434,7 @@ export default function Home() {
                       <span
                         className="font-label-caps text-label-caps px-2 py-1 rounded bg-surface-container-low text-primary border border-border-subtle"
                       >
-                        ESTÁTICA • DINÂMICA
+                        Estática · dinâmica
                       </span>
                       <span
                         className="material-symbols-outlined text-secondary text-[24px]"
@@ -538,7 +495,7 @@ export default function Home() {
                 </div>
                 {/* Card 5: Vedações Usinadas CNC (SKF SEAL JET) */}
                 <div
-                  className="lg:col-span-2 bg-gradient-to-br from-primary via-primary-container to-industrial-dark rounded-xl text-on-primary overflow-hidden shadow-xl p-space-xl flex flex-col justify-between relative"
+                  className="lg:col-span-2 bg-primary-container rounded-2xl text-on-primary overflow-hidden shadow-xl p-space-xl flex flex-col justify-between relative"
                 >
                   <div className="absolute top-0 right-0 p-space-md opacity-10">
                     <span
@@ -552,9 +509,9 @@ export default function Home() {
                       className="flex flex-wrap items-center justify-between gap-2"
                     >
                       <span
-                        className="font-label-caps text-label-caps px-3 py-1 rounded-full bg-emerald-glow/20 text-emerald-glow border border-emerald-glow/40"
+                        className="font-label-caps text-label-caps px-3 py-1 rounded-full bg-white/10 text-white/90"
                       >
-                        TECNOLOGIA EXCLUSIVA • PRODUÇÃO EXPRESSA
+                        Tecnologia exclusiva · produção expressa
                       </span>
                       <span
                         className="font-label-code text-body-sm text-secondary-fixed"
@@ -578,11 +535,11 @@ export default function Home() {
                     <div
                       className="grid grid-cols-1 sm:grid-cols-3 gap-space-sm pt-space-xs"
                     >
-                      <div className="bg-white/10 p-space-sm rounded backdrop-blur-sm">
+                      <div className="bg-white/10 p-space-sm rounded">
                         <span
                           className="font-label-caps text-[0.6875rem] text-emerald-glow block"
                         >
-                          AGILIDADE
+                          Agilidade
                         </span>
                         {" "}
                         <span
@@ -594,11 +551,11 @@ export default function Home() {
                           Ideal para paradas de manutenção.
                         </p>
                       </div>
-                      <div className="bg-white/10 p-space-sm rounded backdrop-blur-sm">
+                      <div className="bg-white/10 p-space-sm rounded">
                         <span
                           className="font-label-caps text-[0.6875rem] text-emerald-glow block"
                         >
-                          MATERIAIS VIRGENS
+                          Materiais virgens
                         </span>
                         {" "}
                         <span
@@ -610,11 +567,11 @@ export default function Home() {
                           H-ECOPUR, T-ECOPUR, SKF Ecorub.
                         </p>
                       </div>
-                      <div className="bg-white/10 p-space-sm rounded backdrop-blur-sm">
+                      <div className="bg-white/10 p-space-sm rounded">
                         <span
                           className="font-label-caps text-[0.6875rem] text-emerald-glow block"
                         >
-                          ENGENHARIA REVERSA
+                          Engenharia reversa
                         </span>
                         {" "}
                         <span
@@ -693,7 +650,7 @@ export default function Home() {
                       <span
                         className="px-space-xs py-1 rounded bg-secondary/10 text-secondary font-label-caps text-label-caps"
                       >
-                        SEDE PRÓPRIA
+                        Sede própria
                       </span>
                     </div>
                   </div>
@@ -701,7 +658,7 @@ export default function Home() {
                 {/* Descrição Institucional & Missão */}
                 <div className="lg:col-span-6 space-y-space-md">
                   <div
-                    className="inline-block font-label-caps text-label-caps text-secondary uppercase font-bold tracking-widest"
+                    className="inline-block font-label-caps text-label-caps text-secondary font-bold"
                   >
                     Autoridade Industrial Paranaense
                   </div>
@@ -817,7 +774,7 @@ export default function Home() {
                       <div
                         className="font-label-caps text-label-caps text-secondary font-bold"
                       >
-                        CONTATO DIRETO COM A ENGENHARIA
+                        Contato direto com a engenharia
                       </div>
                       <h2
                         className="font-headline-xl text-headline-xl text-primary font-bold"
@@ -971,7 +928,7 @@ export default function Home() {
                         <span
                           className="font-label-caps text-label-caps text-primary font-bold"
                         >
-                          MAPA DE ACESSO INDUSTRIAL
+                          Mapa de acesso
                         </span>
                         <span
                           className="font-label-code text-body-sm text-secondary font-semibold"
@@ -999,7 +956,7 @@ export default function Home() {
                         allowFullScreen
                       ></iframe>
                       <div
-                        className="absolute bottom-3 left-3 bg-surface-card/95 backdrop-blur-md p-2 rounded shadow border border-border-subtle text-body-sm"
+                        className="absolute bottom-3 left-3 bg-surface-card/95 p-2 rounded shadow border border-border-subtle text-body-sm"
                       >
                         <span className="font-bold text-primary block">
                           Empresa
