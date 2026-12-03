@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import Header from "../components/Header";
 import FooterDefault from "../components/FooterDefault";
 import { useEffect, useRef, useState } from "react";
 import usePageMeta from "../hooks/usePageMeta";
@@ -44,7 +43,6 @@ export default function Produtos() {
       <div
         className="w-full bg-industrial-dark text-on-primary border-b border-white/10"
       ></div>
-      <Header />
       <main
         className="w-full bg-surface min-h-[calc(100vh-20rem)]"
       >

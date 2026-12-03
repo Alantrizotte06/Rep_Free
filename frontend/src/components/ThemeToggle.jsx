@@ -17,7 +17,7 @@ export default function ThemeToggle({ className = "", comRotulo = false, onAlter
         comRotulo ? "w-full justify-start px-3 py-3" : "justify-center w-10 h-10"
       } ${className}`}
     >
-      <span className="material-symbols-outlined text-[22px]">{escuro ? "light_mode" : "dark_mode"}</span>
+      <span key={String(escuro)} className="rh-tema-icone material-symbols-outlined text-[22px]">{escuro ? "light_mode" : "dark_mode"}</span>
       {comRotulo && <span className="font-headline-sm text-body-md">{escuro ? "Tema claro" : "Tema escuro"}</span>}
     </button>
   );

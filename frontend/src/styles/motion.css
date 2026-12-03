@@ -1,0 +1,265 @@
+/* Animações do cabeçalho e da troca de páginas.
+   CSS puro (fora do Tailwind) para valer igual em todas as páginas, inclusive no Orçamento. */
+
+:root {
+  --rh-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --rh-accent: #006e2d;
+  --rh-accent-2: #62df7d;
+}
+
+/* ---------- Cabeçalho ---------- */
+
+/* Esconde ao rolar para baixo e reaparece ao rolar para cima (sticky: não mexe no layout). */
+.rh-header {
+  transition:
+    transform 0.45s var(--rh-ease),
+    box-shadow 0.35s ease,
+    background-color 0.35s ease;
+  will-change: transform;
+}
+.rh-header[data-oculto="true"] {
+  transform: translateY(-100%);
+}
+.rh-header[data-rolado="true"] {
+  box-shadow: 0 10px 30px -12px rgba(0, 40, 20, 0.25);
+}
+html.dark .rh-header[data-rolado="true"] {
+  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.7);
+}
+
+/* Barra de progresso de leitura, na borda inferior do cabeçalho. */
+.rh-progresso {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 2px;
+  width: 100%;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--rh-p, 0));
+  background: linear-gradient(90deg, var(--rh-accent), var(--rh-accent-2));
+  box-shadow: 0 0 10px rgba(98, 223, 125, 0.55);
+  pointer-events: none;
+}
+
+/* Logo: leve elevação ao passar o mouse. */
+.rh-logo img {
+  transition: transform 0.4s var(--rh-ease), filter 0.4s ease;
+}
+.rh-logo:hover img {
+  transform: scale(1.04);
+  filter: drop-shadow(0 4px 10px rgba(0, 110, 45, 0.25));
+}
+
+/* Navegação desktop: pílula do link ativo desliza entre os itens; outra segue o mouse. */
+.rh-nav {
+  position: relative;
+}
+.rh-pilula,
+.rh-hover {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  border-radius: 0.6rem;
+  pointer-events: none;
+  transform: translateX(var(--x, 0));
+  width: var(--w, 0);
+}
+.rh-pilula {
+  transition:
+    transform 0.55s var(--rh-ease),
+    width 0.55s var(--rh-ease),
+    opacity 0.3s ease;
+}
+.rh-pilula::after {
+  /* Traço luminoso sob o item ativo. */
+  content: "";
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: -9px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--rh-accent-2), transparent);
+}
+.rh-hover {
+  opacity: 0;
+  transition:
+    transform 0.35s var(--rh-ease),
+    width 0.35s var(--rh-ease),
+    opacity 0.25s ease;
+}
+.rh-nav[data-hover="true"] .rh-hover {
+  opacity: 1;
+}
+.rh-nav a {
+  position: relative;
+  z-index: 1;
+}
+
+/* Botão "Cotar Agora": brilho que atravessa o botão no hover. */
+.rh-brilho {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.3s var(--rh-ease),
+    box-shadow 0.3s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.rh-brilho::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-120%) skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  pointer-events: none;
+}
+.rh-brilho:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px -6px rgba(0, 110, 45, 0.55);
+}
+.rh-brilho:hover::before {
+  transition: transform 0.7s var(--rh-ease);
+  transform: translateX(120%) skewX(-20deg);
+}
+
+/* Ícone de tema gira ao trocar. */
+.rh-tema-icone {
+  display: inline-block;
+  animation: rh-girar 0.5s var(--rh-ease);
+}
+@keyframes rh-girar {
+  from {
+    transform: rotate(-120deg) scale(0.6);
+    opacity: 0;
+  }
+}
+
+/* Hambúrguer que vira X. */
+.rh-burger {
+  position: relative;
+  width: 22px;
+  height: 16px;
+}
+.rh-burger span {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transition:
+    transform 0.4s var(--rh-ease),
+    opacity 0.25s ease,
+    top 0.4s var(--rh-ease);
+}
+.rh-burger span:nth-child(1) { top: 0; }
+.rh-burger span:nth-child(2) { top: 7px; }
+.rh-burger span:nth-child(3) { top: 14px; }
+.rh-burger[data-aberto="true"] span:nth-child(1) { top: 7px; transform: rotate(45deg); }
+.rh-burger[data-aberto="true"] span:nth-child(2) { opacity: 0; transform: scaleX(0.2); }
+.rh-burger[data-aberto="true"] span:nth-child(3) { top: 7px; transform: rotate(-45deg); }
+
+/* Menu mobile: desce com fade; itens entram em cascata. */
+.rh-menu {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-rows 0.45s var(--rh-ease),
+    opacity 0.3s ease,
+    visibility 0s linear 0.45s;
+}
+.rh-menu > * {
+  min-height: 0;
+  overflow: hidden;
+}
+.rh-menu[data-aberto="true"] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-rows 0.45s var(--rh-ease),
+    opacity 0.3s ease,
+    visibility 0s;
+}
+.rh-menu li {
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 0.3s ease, transform 0.4s var(--rh-ease);
+}
+.rh-menu[data-aberto="true"] li {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(var(--i, 0) * 40ms + 60ms);
+}
+
+/* O menu mobile não existe no desktop (garante o xl:hidden mesmo com o display: grid acima). */
+@media (min-width: 1280px) {
+  .rh-menu,
+  .rh-veu {
+    display: none;
+  }
+}
+
+/* Fundo escurecido atrás do menu mobile. */
+.rh-veu {
+  position: fixed;
+  inset: 0;
+  top: 5rem;
+  z-index: 40;
+  background: rgba(5, 20, 12, 0.35);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+.rh-veu[data-aberto="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ---------- Troca de páginas ---------- */
+
+/* Barra de carregamento no topo da janela a cada navegação. */
+.rh-carga {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 100%;
+  z-index: 100;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--rh-accent), var(--rh-accent-2), #b8efcd);
+  box-shadow: 0 0 12px rgba(98, 223, 125, 0.7);
+  pointer-events: none;
+  animation: rh-carga 0.7s var(--rh-ease) forwards;
+}
+@keyframes rh-carga {
+  0% { transform: scaleX(0); opacity: 1; }
+  60% { transform: scaleX(0.85); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+
+/* ---------- Acessibilidade ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .rh-header,
+  .rh-pilula,
+  .rh-hover,
+  .rh-menu,
+  .rh-menu li,
+  .rh-burger span,
+  .rh-brilho,
+  .rh-brilho::before,
+  .rh-logo img {
+    transition: none !important;
+  }
+  .rh-tema-icone,
+  .rh-carga {
+    animation: none !important;
+  }
+  .rh-carga { display: none; }
+}

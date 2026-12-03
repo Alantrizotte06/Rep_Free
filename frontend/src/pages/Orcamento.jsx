@@ -1,4 +1,3 @@
-import Header from "../components/Header";
 import FooterOrcamento from "../components/FooterOrcamento";
 import { useCallback, useEffect, useRef, useState } from "react";
 import usePageMeta from "../hooks/usePageMeta";
@@ -778,7 +777,6 @@ export default function Orcamento() {
 
   return (
     <>
-      <Header />
       <main className="w-full flex-1">
         <section
           className="w-full bg-surface-slate text-on-surface py-10 lg:py-12 border-b border-border-subtle"

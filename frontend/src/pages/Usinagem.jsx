@@ -1,4 +1,3 @@
-import Header from "../components/Header";
 import FooterDefault from "../components/FooterDefault";
 import { useEffect, useRef, useState } from "react";
 import usePageMeta from "../hooks/usePageMeta";
@@ -82,7 +81,6 @@ export default function Usinagem() {
 
   return (
     <>
-      <Header />
       <main
         className="w-full bg-surface min-h-[calc(100vh-20rem)]"
       >

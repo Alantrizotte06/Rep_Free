@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import Header from "./components/Header";
 import RouteEffects from "./components/RouteEffects";
 import Home from "./pages/Home";
 import Sobre from "./pages/Sobre";
@@ -19,9 +20,12 @@ const LEGACY = {
 };
 
 export default function App() {
+  const { pathname } = useLocation();
   return (
     <>
       <RouteEffects />
+      {/* Cabeçalho fora das páginas: persiste entre rotas e anima a troca do item ativo. */}
+      {!pathname.startsWith("/admin") && <Header />}
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/sobre" element={<Sobre />} />

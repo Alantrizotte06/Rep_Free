@@ -1,4 +1,3 @@
-import Header from "../components/Header";
 import FooterHome from "../components/FooterHome";
 import usePageMeta from "../hooks/usePageMeta";
 
@@ -12,7 +11,6 @@ export default function Home() {
         aria-hidden="true"
         style={{ position: "absolute", width: "0", height: "0", overflow: "hidden" }}
       ></svg>
-      <Header />
       <main className="w-full bg-surface min-h-[calc(100vh-20rem)]">
         <div className="flex flex-col w-full">
           {/* HERO SECTION TÉCNICO DE ALTO IMPACTO */}
