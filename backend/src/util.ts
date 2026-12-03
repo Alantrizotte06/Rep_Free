@@ -1,4 +1,4 @@
-import type { NextFunction, Request, Response } from "express";
+import type { NextFunction, Request, RequestHandler, Response } from "express";
 import { ADMIN_TOKEN } from "./config.ts";
 
 export class HttpError extends Error {
@@ -40,6 +40,16 @@ export function lerPayload(req: Request): Payload {
   }
   return body;
 }
+
+/**
+ * Envolve um handler assíncrono: o Express 4 não captura promessas rejeitadas,
+ * então o erro é repassado ao tratador de erros (next) explicitamente.
+ */
+export const rota =
+  (fn: (req: Request, res: Response) => Promise<unknown>): RequestHandler =>
+  (req, res, next) => {
+    fn(req, res).catch(next);
+  };
 
 /** Protege as rotas de consulta: exige `Authorization: Bearer <ADMIN_TOKEN>`. */
 export function somenteAdmin(req: Request, _res: Response, next: NextFunction): void {

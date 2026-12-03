@@ -8,12 +8,14 @@
     "dev": "node scripts/dev.mjs",
     "typecheck": "node node_modules/typescript/bin/tsc --noEmit",
     "build": "node node_modules/typescript/bin/tsc",
-    "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning dist/server.js"
+    "start": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning dist/server.js",
+    "migrar:sqlite": "node node_modules/typescript/bin/tsc && node --env-file-if-exists=.env --disable-warning=ExperimentalWarning dist/migrar-sqlite.js"
   },
   "dependencies": {
     "cors": "^2.8.6",
     "express": "^4.22.3",
-    "multer": "^2.5.0"
+    "multer": "^2.5.0",
+    "pg": "^8.23.1"
   },
   "engines": {
     "node": ">=22.13"
@@ -22,6 +24,7 @@
     "@types/express": "^4.17.25",
     "@types/multer": "^2.3.0",
     "@types/node": "^22.20.7",
+    "@types/pg": "^8.23.1",
     "typescript": "~5.9"
   }
 }

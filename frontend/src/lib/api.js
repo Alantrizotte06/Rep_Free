@@ -1,4 +1,4 @@
-// Cliente simples da API do backend (Express + SQLite).
+// Cliente simples da API do backend (Express + PostgreSQL/Supabase).
 async function request(path, options) {
   const res = await fetch(`/api${path}`, options);
   const data = await res.json().catch(() => ({}));

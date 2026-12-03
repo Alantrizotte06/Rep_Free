@@ -1,18 +1,18 @@
-// Leitura/gravação dos parâmetros de cálculo no banco (uma linha JSON na tabela config_calculo).
-import { db } from "../db.ts";
+// Leitura/gravação dos parâmetros de cálculo no banco (uma linha JSONB na tabela config_calculo).
+import { pool, um } from "../db.ts";
 import { PARAMETROS_PADRAO, validarParametros, type ParametrosCalculo } from "./parametros.ts";
 
-const selecionar = db.prepare("SELECT dados, atualizado_em FROM config_calculo WHERE id = 1");
-const gravar = db.prepare(`
-  INSERT INTO config_calculo (id, dados, atualizado_em) VALUES (1, ?, datetime('now', 'localtime'))
-  ON CONFLICT(id) DO UPDATE SET dados = excluded.dados, atualizado_em = excluded.atualizado_em
-`);
-
-export function carregarParametros(): { parametros: ParametrosCalculo; atualizadoEm: string | null; padrao: boolean } {
-  const linha = selecionar.get() as { dados: string; atualizado_em: string } | undefined;
+export async function carregarParametros(): Promise<{
+  parametros: ParametrosCalculo;
+  atualizadoEm: string | null;
+  padrao: boolean;
+}> {
+  const linha = await um<{ dados: unknown; atualizado_em: string }>(
+    "SELECT dados, atualizado_em FROM config_calculo WHERE id = 1",
+  );
   if (linha) {
     try {
-      return { parametros: validarParametros(JSON.parse(linha.dados)), atualizadoEm: linha.atualizado_em, padrao: false };
+      return { parametros: validarParametros(linha.dados), atualizadoEm: linha.atualizado_em, padrao: false };
     } catch (err) {
       console.error("Parâmetros de cálculo inválidos no banco; usando os valores padrão.", err);
     }
@@ -20,13 +20,17 @@ export function carregarParametros(): { parametros: ParametrosCalculo; atualizad
   return { parametros: structuredClone(PARAMETROS_PADRAO), atualizadoEm: null, padrao: true };
 }
 
-export function salvarParametros(entrada: unknown): ParametrosCalculo {
+export async function salvarParametros(entrada: unknown): Promise<ParametrosCalculo> {
   const parametros = validarParametros(entrada);
-  gravar.run(JSON.stringify(parametros));
+  await pool.query(
+    `INSERT INTO config_calculo (id, dados, atualizado_em) VALUES (1, $1, now())
+     ON CONFLICT (id) DO UPDATE SET dados = EXCLUDED.dados, atualizado_em = EXCLUDED.atualizado_em`,
+    [JSON.stringify(parametros)],
+  );
   return parametros;
 }
 
-export function restaurarPadrao(): ParametrosCalculo {
-  db.prepare("DELETE FROM config_calculo WHERE id = 1").run();
+export async function restaurarPadrao(): Promise<ParametrosCalculo> {
+  await pool.query("DELETE FROM config_calculo WHERE id = 1");
   return structuredClone(PARAMETROS_PADRAO);
 }

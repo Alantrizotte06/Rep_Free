@@ -2,7 +2,7 @@ import express, { type NextFunction, type Request, type Response } from "express
 import fs from "node:fs";
 import path from "node:path";
 import { FRONTEND_DIST, PORT } from "./config.ts";
-import "./db.ts";
+import { inicializarBanco, pool } from "./db.ts";
 import anexos from "./routes/anexos.ts";
 import calculo from "./routes/calculo.ts";
 import contatos from "./routes/contatos.ts";
@@ -27,7 +27,7 @@ if (fs.existsSync(FRONTEND_DIST)) {
   app.get("*", (_req, res) => res.sendFile(path.join(FRONTEND_DIST, "index.html")));
 }
 
-// Erros (Express 4 não captura promessas, mas todas as rotas aqui são síncronas)
+// Erros (as rotas assíncronas repassam as promessas rejeitadas via `rota`, em util.ts)
 type ErroHttp = Error & { status?: number; code?: string };
 
 app.use((err: ErroHttp, _req: Request, res: Response, _next: NextFunction) => {
@@ -38,4 +38,21 @@ app.use((err: ErroHttp, _req: Request, res: Response, _next: NextFunction) => {
   res.status(status).json({ error: message });
 });
 
-app.listen(PORT, () => console.log(`API rodando em http://localhost:${PORT}`));
+// Cria as tabelas (se ainda não existirem) antes de aceitar requisições.
+try {
+  await inicializarBanco();
+} catch (err) {
+  console.error("Não foi possível conectar/preparar o PostgreSQL. Confira DATABASE_URL em backend/.env.");
+  console.error(err);
+  process.exit(1);
+}
+
+const server = app.listen(PORT, () => console.log(`API rodando em http://localhost:${PORT}`));
+
+// Encerramento limpo: fecha as conexões do pool (importante no Supabase, que limita conexões).
+for (const sinal of ["SIGINT", "SIGTERM"] as const) {
+  process.on(sinal, () => {
+    server.close();
+    pool.end().finally(() => process.exit(0));
+  });
+}

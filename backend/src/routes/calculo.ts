@@ -2,7 +2,7 @@ import { Router } from "express";
 import { calcularCotacao, custoHoraMaquina, paraCliente, type ItemEntrada } from "../calculo/motor.ts";
 import { ParametrosInvalidos } from "../calculo/parametros.ts";
 import { carregarParametros, restaurarPadrao, salvarParametros } from "../calculo/repositorio.ts";
-import { HttpError, obj, somenteAdmin, txt } from "../util.ts";
+import { HttpError, obj, rota, somenteAdmin, txt } from "../util.ts";
 
 const router = Router();
 
@@ -14,41 +14,60 @@ function lerItens(body: unknown): { itens: ItemEntrada[]; urgencia: string } {
 }
 
 // Público: estimativa de preço para a página de Orçamento (sem expor custos internos)
-router.post("/estimativa", (req, res) => {
-  const { itens, urgencia } = lerItens(req.body);
-  const r = calcularCotacao(itens, carregarParametros().parametros, urgencia);
-  res.json({
-    itens: r.itens.map(paraCliente),
-    total: r.total,
-    itensSobAnalise: r.itensSobAnalise,
-    aviso: "Valores estimados, sujeitos à análise técnica e confirmação na proposta comercial.",
-  });
-});
+router.post(
+  "/estimativa",
+  rota(async (req, res) => {
+    const { itens, urgencia } = lerItens(req.body);
+    const r = calcularCotacao(itens, (await carregarParametros()).parametros, urgencia);
+    res.json({
+      itens: r.itens.map(paraCliente),
+      total: r.total,
+      itensSobAnalise: r.itensSobAnalise,
+      aviso: "Valores estimados, sujeitos à análise técnica e confirmação na proposta comercial.",
+    });
+  }),
+);
 
 // Administração: detalhamento completo (material, tempos, custos, margem)
-router.post("/simular", somenteAdmin, (req, res) => {
-  const { itens, urgencia } = lerItens(req.body);
-  res.json(calcularCotacao(itens, carregarParametros().parametros, urgencia));
-});
+router.post(
+  "/simular",
+  somenteAdmin,
+  rota(async (req, res) => {
+    const { itens, urgencia } = lerItens(req.body);
+    res.json(calcularCotacao(itens, (await carregarParametros()).parametros, urgencia));
+  }),
+);
 
-router.get("/parametros", somenteAdmin, (_req, res) => {
-  const atual = carregarParametros();
-  res.json({ ...atual, custoHoraMaquina: custoHoraMaquina(atual.parametros) });
-});
+router.get(
+  "/parametros",
+  somenteAdmin,
+  rota(async (_req, res) => {
+    const atual = await carregarParametros();
+    res.json({ ...atual, custoHoraMaquina: custoHoraMaquina(atual.parametros) });
+  }),
+);
 
-router.put("/parametros", somenteAdmin, (req, res) => {
-  try {
-    const parametros = salvarParametros(req.body);
-    res.json({ parametros, custoHoraMaquina: custoHoraMaquina(parametros) });
-  } catch (err) {
-    if (err instanceof ParametrosInvalidos) throw new HttpError(400, err.message);
-    throw err;
-  }
-});
+router.put(
+  "/parametros",
+  somenteAdmin,
+  rota(async (req, res) => {
+    try {
+      const parametros = await salvarParametros(req.body);
+      res.json({ parametros, custoHoraMaquina: custoHoraMaquina(parametros) });
+    } catch (err) {
+      if (err instanceof ParametrosInvalidos) throw new HttpError(400, err.message);
+      throw err;
+    }
+  }),
+);
 
-router.delete("/parametros", somenteAdmin, (_req, res) => {
-  const parametros = restaurarPadrao();
-  res.json({ parametros, custoHoraMaquina: custoHoraMaquina(parametros), padrao: true });
-});
+router.delete(
+  "/parametros",
+  somenteAdmin,
+  rota(async (_req, res) => {
+    const parametros = await restaurarPadrao();
+    res.json({ parametros, custoHoraMaquina: custoHoraMaquina(parametros), padrao: true });
+  }),
+);
 
 export default router;

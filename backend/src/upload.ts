@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Request } from "express";
 import { UPLOAD_DIR } from "./config.ts";
-import { db } from "./db.ts";
+import type { Executor } from "./db.ts";
 import type { OrigemAnexo } from "./types/models.ts";
 import { HttpError } from "./util.ts";
 
@@ -37,12 +37,19 @@ function nomeOriginal(f: Express.Multer.File): string {
   return utf8.includes("�") ? f.originalname : utf8;
 }
 
-const insertAnexo = db.prepare(
-  `INSERT INTO anexos (origem, referencia_id, nome_original, arquivo, mime, tamanho) VALUES (?, ?, ?, ?, ?, ?)`,
-);
-
-export function salvarAnexos(origem: OrigemAnexo, referenciaId: number, files: Express.Multer.File[] = []): void {
-  for (const f of files) insertAnexo.run(origem, referenciaId, nomeOriginal(f), f.filename, f.mimetype, f.size);
+/** Registra os anexos no banco (use o cliente da transação em que o registro principal foi criado). */
+export async function salvarAnexos(
+  ex: Executor,
+  origem: OrigemAnexo,
+  referenciaId: number,
+  files: Express.Multer.File[] = [],
+): Promise<void> {
+  for (const f of files) {
+    await ex.query(
+      `INSERT INTO anexos (origem, referencia_id, nome_original, arquivo, mime, tamanho) VALUES ($1, $2, $3, $4, $5, $6)`,
+      [origem, referenciaId, nomeOriginal(f), f.filename, f.mimetype, f.size],
+    );
+  }
 }
 
 /** Remove do disco arquivos de uma requisição que falhou. */

@@ -1,4 +1,4 @@
-// Tipos das linhas das tabelas do SQLite (ver db.ts).
+// Tipos das linhas das tabelas do PostgreSQL (ver db.ts). Datas chegam como "AAAA-MM-DD HH:MM:SS".
 
 export interface Contato {
   id: number;
@@ -68,7 +68,8 @@ export interface CotacaoItem {
   custo_total: number | null;
   preco_unitario: number | null;
   preco_total: number | null;
-  calculo_json: string | null;
+  /** Detalhamento do cálculo (coluna jsonb: já chega como objeto). */
+  calculo_json: unknown;
 }
 
 export interface Anexo {
