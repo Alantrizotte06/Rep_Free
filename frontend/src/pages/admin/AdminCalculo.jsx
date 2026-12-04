@@ -662,6 +662,133 @@ const ORDENS = [
   ["margem", "Maior margem"],
 ];
 
+const STATUS = {
+  recebida: { rotulo: "Pendente", tom: "neutro", icone: "hourglass_empty" },
+  aceita: { rotulo: "Aceito", tom: "verde", icone: "check_circle" },
+  recusada: { rotulo: "Recusado", tom: "vermelho", icone: "cancel" },
+};
+const infoStatus = (s) => STATUS[s] || STATUS.recebida;
+
+function SeloStatus({ status }) {
+  const i = infoStatus(status);
+  return (
+    <Selo tom={i.tom} icone={i.icone}>
+      {i.rotulo}
+    </Selo>
+  );
+}
+
+/** Aceitar / recusar o orçamento (grava no banco) e histórico das decisões. */
+function DecisaoCotacao({ c, token, onAtualizada }) {
+  const [motivo, setMotivo] = useState("");
+  const [enviando, setEnviando] = useState(null);
+  const [erro, setErro] = useState(null);
+  const pendente = !c.status || c.status === "recebida";
+
+  async function decidir(status) {
+    if (status === "recusada" && !window.confirm(`Recusar o orçamento ${c.protocolo}?`)) return;
+    if (status === "recebida" && !window.confirm(`Reabrir o orçamento ${c.protocolo} como pendente?`)) return;
+    setEnviando(status);
+    setErro(null);
+    try {
+      onAtualizada(await adminApi.decidirCotacao(token, c.id, status, motivo.trim() || undefined));
+      setMotivo("");
+    } catch (err) {
+      setErro(err.message);
+    } finally {
+      setEnviando(null);
+    }
+  }
+
+  const info = infoStatus(c.status);
+  return (
+    <div
+      className={`rounded-xl border p-4 space-y-3 ${
+        c.status === "aceita"
+          ? "border-secondary/30 bg-secondary/5"
+          : c.status === "recusada"
+            ? "border-urgent-red/30 bg-urgent-red/5"
+            : "border-border-subtle bg-surface-card"
+      }`}
+    >
+      <div className="flex flex-wrap items-center gap-3">
+        <h3 className="flex items-center gap-2 text-sm font-bold text-on-surface">
+          <Icone nome="gavel" className="text-[18px] text-secondary" />
+          Decisão do orçamento
+        </h3>
+        <SeloStatus status={c.status} />
+        {!pendente && c.decidido_em && (
+          <span className="text-xs text-on-surface-variant">
+            {info.rotulo} em {dataBr(c.decidido_em)}
+          </span>
+        )}
+      </div>
+
+      {!pendente && c.motivo_decisao && (
+        <p className="text-sm text-on-surface">
+          <span className="font-semibold">Observação:</span> {c.motivo_decisao}
+        </p>
+      )}
+
+      {pendente ? (
+        <div className="space-y-3">
+          <label className="block space-y-1">
+            <span className={rotuloCampo}>Observação (opcional)</span>
+            <textarea
+              className={`${input} min-h-[64px] resize-y`}
+              maxLength={1000}
+              placeholder="Ex.: prazo aprovado pelo cliente / preço acima do orçamento do cliente…"
+              value={motivo}
+              onChange={(e) => setMotivo(e.target.value)}
+            />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={botaoPrimario} onClick={() => decidir("aceita")} disabled={!!enviando}>
+              <Icone nome={enviando === "aceita" ? "progress_activity" : "check"} className={`text-[18px] ${enviando === "aceita" ? "animate-spin" : ""}`} />
+              Aceitar orçamento
+            </button>
+            <button
+              type="button"
+              className={`${botaoSecundario} !text-urgent-red hover:!border-urgent-red/40 hover:!bg-urgent-red/5`}
+              onClick={() => decidir("recusada")}
+              disabled={!!enviando}
+            >
+              <Icone nome={enviando === "recusada" ? "progress_activity" : "close"} className={`text-[18px] ${enviando === "recusada" ? "animate-spin" : ""}`} />
+              Recusar orçamento
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className={botaoSecundario} onClick={() => decidir("recebida")} disabled={!!enviando}>
+          <Icone nome={enviando ? "progress_activity" : "undo"} className={`text-[18px] ${enviando ? "animate-spin" : ""}`} />
+          Reabrir como pendente
+        </button>
+      )}
+
+      {erro && <Alerta ok={false}>{erro}</Alerta>}
+
+      {c.historico?.length > 0 && (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-xs font-semibold text-on-surface-variant hover:text-on-surface">
+            Histórico ({c.historico.length})
+          </summary>
+          <ul className="mt-2 space-y-1.5">
+            {c.historico.map((h) => (
+              <li key={h.id} className="flex flex-wrap items-center gap-2 text-xs text-on-surface-variant">
+                <span className="font-label-code">{dataBr(h.criado_em)}</span>
+                <SeloStatus status={h.status_anterior} />
+                <Icone nome="arrow_forward" className="text-[14px]" />
+                <SeloStatus status={h.status_novo} />
+                {h.motivo && <span className="text-on-surface">— {h.motivo}</span>}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
+
 function InfoLinha({ icone, children }) {
   return (
     <p className="flex items-start gap-2 py-1 text-sm text-on-surface break-words">
@@ -671,7 +798,7 @@ function InfoLinha({ icone, children }) {
   );
 }
 
-function DetalheCotacao({ c, token }) {
+function DetalheCotacao({ c, token, onAtualizada }) {
   const [baixando, setBaixando] = useState(null);
   const [erroAnexo, setErroAnexo] = useState(null);
   const telefoneDigitos = (c.telefone || "").replace(/\D/g, "");
@@ -694,6 +821,7 @@ function DetalheCotacao({ c, token }) {
 
   return (
     <div className="border-t border-border-subtle bg-surface-slate/40 p-4 sm:p-6 space-y-5">
+      <DecisaoCotacao c={c} token={token} onAtualizada={onAtualizada} />
       <div className="grid md:grid-cols-3 gap-3">
         <Painel titulo="Cliente" icone="person">
           <InfoLinha icone="badge">{c.nome}</InfoLinha>
@@ -788,6 +916,7 @@ function AbaCotacoes({ token }) {
   const [busca, setBusca] = useState("");
   const [urgencia, setUrgencia] = useState("todas");
   const [canal, setCanal] = useState("todos");
+  const [situacao, setSituacao] = useState("todas");
   const [ordem, setOrdem] = useState("recentes");
   const [recarregando, setRecarregando] = useState(false);
 
@@ -804,6 +933,8 @@ function AbaCotacoes({ token }) {
   }, [token]);
   useEffect(carregar, [carregar]);
 
+  const atualizarCotacao = useCallback((nova) => setCotacoes((lista) => lista.map((c) => (c.id === nova.id ? nova : c))), []);
+
   const urgencias = useMemo(() => [...new Set((cotacoes || []).map((c) => c.urgencia))], [cotacoes]);
   const canais = useMemo(() => [...new Set((cotacoes || []).map((c) => c.canal))], [cotacoes]);
 
@@ -815,6 +946,7 @@ function AbaCotacoes({ token }) {
       (c) =>
         (urgencia === "todas" || c.urgencia === urgencia) &&
         (canal === "todos" || c.canal === canal) &&
+        (situacao === "todas" || (c.status || "recebida") === situacao) &&
         (!termo || [c.protocolo, c.empresa, c.nome, c.email, c.telefone].some((v) => (v || "").toLowerCase().includes(termo))),
     );
     const ordenadores = {
@@ -824,7 +956,7 @@ function AbaCotacoes({ token }) {
       margem: (a, b) => margemDe(b) - margemDe(a),
     };
     return [...filtradas].sort(ordenadores[ordem]);
-  }, [cotacoes, busca, urgencia, canal, ordem]);
+  }, [cotacoes, busca, urgencia, canal, situacao, ordem]);
 
   const resumo = useMemo(() => {
     const calculadas = lista.filter((c) => c.valor_estimado != null);
@@ -836,6 +968,8 @@ function AbaCotacoes({ token }) {
       margem: valor - custo,
       margemPct: valor ? (valor - custo) / valor : null,
       analise: lista.length - calculadas.length,
+      aceitas: lista.filter((c) => c.status === "aceita").length,
+      recusadas: lista.filter((c) => c.status === "recusada").length,
       ticket: calculadas.length ? valor / calculadas.length : null,
     };
   }, [lista]);
@@ -845,14 +979,14 @@ function AbaCotacoes({ token }) {
   if (cotacoes.length === 0)
     return <Vazio icone="inbox" titulo="Nenhuma cotação recebida ainda" texto="As cotações enviadas pela página de Orçamento aparecem aqui." />;
 
-  const filtrando = busca || urgencia !== "todas" || canal !== "todos";
+  const filtrando = busca || urgencia !== "todas" || canal !== "todos" || situacao !== "todas";
 
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Kpi destaque rotulo="Valor estimado" valor={brl(resumo.valor)} icone="payments" detalhe={`Ticket médio ${brl(resumo.ticket)}`} />
         <Kpi rotulo="Margem bruta" valor={brl(resumo.margem)} icone="trending_up" detalhe={`${pct(resumo.margemPct)} sobre o valor`} />
-        <Kpi rotulo="Cotações" valor={fmt(resumo.total, 0)} icone="request_quote" detalhe={filtrando ? `de ${cotacoes.length} no total` : "recebidas"} />
+        <Kpi rotulo="Cotações" valor={fmt(resumo.total, 0)} icone="request_quote" detalhe={`${resumo.aceitas} aceitas · ${resumo.recusadas} recusadas${filtrando ? ` · de ${cotacoes.length}` : ""}`} />
         <Kpi rotulo="Sob análise" valor={fmt(resumo.analise, 0)} icone="engineering" detalhe="sem preço automático" />
       </div>
 
@@ -867,7 +1001,15 @@ function AbaCotacoes({ token }) {
             onChange={(e) => setBusca(e.target.value)}
           />
         </label>
-        <div className="grid grid-cols-2 sm:grid-cols-[repeat(3,minmax(0,1fr))_auto] lg:flex gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-[repeat(4,minmax(0,1fr))_auto] lg:flex gap-2">
+          <select className={`${input} lg:w-36`} value={situacao} onChange={(e) => setSituacao(e.target.value)} aria-label="Situação">
+            <option value="todas">Toda situação</option>
+            {Object.entries(STATUS).map(([id, i]) => (
+              <option key={id} value={id}>
+                {i.rotulo}
+              </option>
+            ))}
+          </select>
           <select className={`${input} lg:w-40`} value={urgencia} onChange={(e) => setUrgencia(e.target.value)} aria-label="Urgência">
             <option value="todas">Toda urgência</option>
             {urgencias.map((u) => (
@@ -926,6 +1068,7 @@ function AbaCotacoes({ token }) {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-label-code text-xs font-bold tracking-wide text-secondary">{c.protocolo}</span>
+                      <SeloStatus status={c.status} />
                       <Selo tom={tomUrgencia(c.urgencia)} icone={tomUrgencia(c.urgencia) === "neutro" ? null : "schedule"}>
                         {c.urgencia}
                       </Selo>
@@ -979,7 +1122,7 @@ function AbaCotacoes({ token }) {
                     className={`hidden lg:block text-[24px] text-on-surface-variant transition-transform duration-300 ${estaAberta ? "rotate-180" : ""}`}
                   />
                 </button>
-                {estaAberta && <DetalheCotacao c={c} token={token} />}
+                {estaAberta && <DetalheCotacao c={c} token={token} onAtualizada={atualizarCotacao} />}
               </section>
             );
           })}

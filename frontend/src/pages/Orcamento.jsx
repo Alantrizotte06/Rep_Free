@@ -38,6 +38,36 @@ const textoPreco = (est) => (est?.status === "calculado" ? `${brl(est.precoTotal
 const hoje = () => new Date().toLocaleDateString("pt-BR");
 const protocoloPadrao = () => `CQ-${new Date().getFullYear()}-00001`;
 
+// Celular/tablet: lá o WhatsApp abre como app e o navegador bloqueia abrir abas fora do toque do usuário.
+const ehMobile = () =>
+  /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+  (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+// Tela de conclusão guardada na aba: se o navegador recarregar a página ao voltar do WhatsApp/e-mail
+// (comum no celular), a confirmação da cotação continua aparecendo.
+const CHAVE_CONCLUSAO = "orcamento-conclusao";
+function lerConclusao() {
+  try {
+    return JSON.parse(sessionStorage.getItem(CHAVE_CONCLUSAO)) || null;
+  } catch {
+    return null;
+  }
+}
+function gravarConclusao(dados) {
+  try {
+    sessionStorage.setItem(CHAVE_CONCLUSAO, JSON.stringify(dados));
+  } catch {
+    /* armazenamento indisponível (aba anônima etc.): segue sem restaurar */
+  }
+}
+function limparConclusao() {
+  try {
+    sessionStorage.removeItem(CHAVE_CONCLUSAO);
+  } catch {
+    /* idem */
+  }
+}
+
 function badgeDoPerfil(name) {
   if (name.includes("S01")) return "SKF Seal Jet";
   if (name.includes("R01")) return "DIN 3760";
@@ -414,20 +444,25 @@ function ProformaContent({
 export default function Orcamento() {
   usePageMeta("Solicitação de Orçamento & Engenharia de Vedações", "bg-surface font-body-md text-on-surface antialiased selection:bg-secondary selection:text-white min-h-screen flex flex-col w-full overflow-x-hidden");
 
+  const [conclusaoSalva] = useState(lerConclusao);
   const [filtroPerfil, setFiltroPerfil] = useState("all");
   const [perfil, setPerfil] = useState({ name: "Perfil S01-R", desc: "Gaxeta de Haste Asimétrica" });
   const [unidade, setUnidade] = useState("mm");
   const [itemForm, setItemForm] = useState({ ...ITEM_VAZIO, qty: "" });
-  const [itens, setItens] = useState([]);
+  const [itens, setItens] = useState(() => conclusaoSalva?.itens ?? []);
   const [estimativa, setEstimativa] = useState(null);
   const [editandoId, setEditandoId] = useState(null);
-  const [geral, setGeral] = useState({ pressao: "", temperatura: "", fluido: "" });
-  const [urgencia, setUrgencia] = useState("Padrão");
-  const [cliente, setCliente] = useState({ empresa: "", nome: "", email: "", telefone: "" });
+  const [geral, setGeral] = useState(() => conclusaoSalva?.geral ?? { pressao: "", temperatura: "", fluido: "" });
+  const [urgencia, setUrgencia] = useState(() => conclusaoSalva?.urgencia ?? "Padrão");
+  const [cliente, setCliente] = useState(() => conclusaoSalva?.cliente ?? { empresa: "", nome: "", email: "", telefone: "" });
   const [arquivos, setArquivos] = useState([]);
-  const [status, setStatus] = useState(STATUS_INICIAL);
-  const [protocolo, setProtocolo] = useState(protocoloPadrao);
-  const [enviada, setEnviada] = useState(false);
+  const [status, setStatus] = useState(() =>
+    conclusaoSalva ? { texto: conclusaoSalva.statusTexto, badge: STATUS_BADGE_ENVIADO } : STATUS_INICIAL,
+  );
+  const [protocolo, setProtocolo] = useState(() => conclusaoSalva?.protocolo ?? protocoloPadrao());
+  const [enviada, setEnviada] = useState(!!conclusaoSalva);
+  // Link do WhatsApp já com a mensagem da cotação (botão na tela de conclusão, usado no celular)
+  const [linkWhatsApp, setLinkWhatsApp] = useState(() => conclusaoSalva?.linkWhatsApp ?? null);
   const [enviando, setEnviando] = useState(false);
   const [modalAberto, setModalAberto] = useState(false);
   const [zoom, setZoom] = useState(1);
@@ -453,7 +488,14 @@ export default function Orcamento() {
       .then((r) => setProtocolo(r.protocolo))
       .catch(() => {});
   }, []);
-  useEffect(carregarProximoProtocolo, [carregarProximoProtocolo]);
+  useEffect(() => {
+    // Voltando para uma cotação já enviada: mantém o protocolo dela e mostra a conclusão.
+    if (conclusaoSalva) {
+      successRef.current?.scrollIntoView({ block: "center" });
+      return;
+    }
+    carregarProximoProtocolo();
+  }, [carregarProximoProtocolo, conclusaoSalva]);
 
   // Preço estimado (material + operação da CNC), recalculado no servidor a cada mudança nos itens/urgência
   useEffect(() => {
@@ -566,9 +608,11 @@ export default function Orcamento() {
     return resultado.protocolo;
   }
 
-  function mostrarSucesso(textoStatus) {
+  function mostrarSucesso(textoStatus, proto, link = null) {
     setStatus({ texto: textoStatus, badge: STATUS_BADGE_ENVIADO });
+    setLinkWhatsApp(link);
     setEnviada(true);
+    gravarConclusao({ protocolo: proto, statusTexto: textoStatus, linkWhatsApp: link, itens, cliente, geral, urgencia });
     setTimeout(() => successRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 0);
   }
 
@@ -630,13 +674,15 @@ export default function Orcamento() {
     a.click();
     document.body.removeChild(a);
 
-    mostrarSucesso("Cotação Realizada • Encaminhar a equipe técnica");
+    mostrarSucesso("Cotação Realizada • Encaminhar a equipe técnica", proto);
   }
 
   async function submitViaWhatsApp() {
     if (!validarCotacao()) return;
-    // Abre a aba já no clique (evita bloqueio de pop-up) e direciona após gravar no banco.
-    const janela = window.open("", "_blank");
+    // Computador: abre a aba já no clique (evita bloqueio de pop-up) e direciona após gravar no banco.
+    // Celular: não abre aba vazia (ela ficava em branco); a conclusão mostra o botão que abre o WhatsApp.
+    const mobile = ehMobile();
+    const janela = mobile ? null : window.open("", "_blank");
     setEnviando(true);
     let proto;
     try {
@@ -674,14 +720,20 @@ export default function Orcamento() {
     );
     const url = `https://wa.me/${WHATSAPP_NUMERO}?text=${waText}`;
     if (janela) janela.location.href = url;
-    else window.open(url, "_blank");
+    else if (!mobile) window.open(url, "_blank");
 
-    mostrarSucesso("Cotação Registrada • Enviada via WhatsApp");
+    mostrarSucesso(
+      mobile ? "Cotação Registrada • Enviar via WhatsApp" : "Cotação Registrada • Enviada via WhatsApp",
+      proto,
+      url,
+    );
   }
 
   function resetQuoteForm() {
     // Nova cotação: limpa itens/anexos (os dados cadastrais do cliente são mantidos)
     setEnviada(false);
+    setLinkWhatsApp(null);
+    limparConclusao();
     setItens([]);
     setArquivos([]);
     if (fileRef.current) fileRef.current.value = "";
@@ -1942,6 +1994,17 @@ export default function Orcamento() {
                     </strong>
                     .
                   </p>
+                  {linkWhatsApp && (
+                    <a
+                      className="w-full sm:w-auto justify-center px-5 py-3 rounded-lg bg-secondary text-white font-headline-sm text-base font-bold flex items-center gap-2 hover:bg-secondary-fixed-dim shadow-md"
+                      href={linkWhatsApp}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <span className="material-symbols-outlined text-[22px]">send</span>
+                      Enviar cotação #{protocolo} pelo WhatsApp
+                    </a>
+                  )}
                   <div className="flex flex-wrap gap-3 pt-2">
                     <button
                       className="px-4 py-2.5 rounded-lg bg-primary-container text-white font-headline-sm text-body-sm font-semibold flex items-center gap-1.5 hover:bg-primary shadow-sm"

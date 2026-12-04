@@ -45,6 +45,8 @@ export const adminApi = {
   restaurarParametros: (token) => request("/calculo/parametros", json("DELETE", undefined, token)),
   simular: (token, payload) => request("/calculo/simular", json("POST", payload, token)),
   cotacoes: (token) => request("/cotacoes", auth(token)),
+  /** Aceita, recusa ou reabre (status "recebida") um orçamento; devolve a cotação atualizada. */
+  decidirCotacao: (token, id, status, motivo) => request(`/cotacoes/${id}/status`, json("PATCH", { status, motivo }, token)),
   /** Baixa um anexo (rota protegida: precisa do token no cabeçalho, então não serve um <a href>). */
   baixarAnexo: async (token, id) => {
     const res = await fetch(`/api/anexos/${id}`, auth(token));
