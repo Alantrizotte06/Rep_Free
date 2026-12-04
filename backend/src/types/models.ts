@@ -29,6 +29,8 @@ export interface SolicitacaoUsinagem {
 export type Canal = "email" | "whatsapp";
 export type Unidade = "mm" | "pol";
 export type OrigemAnexo = "cotacao" | "usinagem";
+/** Situação do orçamento: recebida (pendente), aceita ou recusada no painel admin. */
+export type StatusCotacao = "recebida" | "aceita" | "recusada";
 
 export interface Cotacao {
   id: number;
@@ -43,9 +45,21 @@ export interface Cotacao {
   fluido: string | null;
   urgencia: string;
   autoriza_proforma: 0 | 1;
-  status: string;
+  status: StatusCotacao;
   valor_estimado: number | null;
   custo_estimado: number | null;
+  criado_em: string;
+  /** Quando foi aceita/recusada (null enquanto pendente). */
+  decidido_em: string | null;
+  motivo_decisao: string | null;
+}
+
+export interface CotacaoHistorico {
+  id: number;
+  cotacao_id: number;
+  status_anterior: StatusCotacao | null;
+  status_novo: StatusCotacao;
+  motivo: string | null;
   criado_em: string;
 }
 

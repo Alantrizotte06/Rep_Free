@@ -2,7 +2,7 @@ import { Router } from "express";
 import { calcularCotacao } from "../calculo/motor.ts";
 import { carregarParametros } from "../calculo/repositorio.ts";
 import { pool, todos, transacao, um, type Executor } from "../db.ts";
-import type { AnexoResumo, Canal, Cotacao, CotacaoItem, Unidade } from "../types/models.ts";
+import type { AnexoResumo, Canal, Cotacao, CotacaoHistorico, CotacaoItem, StatusCotacao, Unidade } from "../types/models.ts";
 import { arquivosDe, descartarArquivos, salvarAnexos, upload } from "../upload.ts";
 import { exigir, HttpError, lerPayload, obj, rota, somenteAdmin, txt, validarEmail } from "../util.ts";
 
@@ -21,6 +21,7 @@ async function proximoProtocolo(ex: Executor = pool): Promise<string> {
 
 const CANAIS = new Set<unknown>(["email", "whatsapp"] satisfies Canal[]);
 const UNIDADES = new Set<unknown>(["mm", "pol"] satisfies Unidade[]);
+const STATUS = new Set<unknown>(["recebida", "aceita", "recusada"] satisfies StatusCotacao[]);
 
 router.get(
   "/proximo-protocolo",
@@ -117,7 +118,7 @@ router.post(
   }),
 );
 
-/** Junta itens (com o cálculo já como objeto) e anexos a cada cotação, com 2 consultas no total. */
+/** Junta itens (com o cálculo já como objeto), anexos e histórico a cada cotação, com 3 consultas no total. */
 async function comDetalhes(cotacoes: Cotacao[]) {
   const ids = cotacoes.map((c) => c.id);
   const itens = await todos<CotacaoItem>("SELECT * FROM cotacao_itens WHERE cotacao_id = ANY($1) ORDER BY cotacao_id, ordem", [ids]);
@@ -125,10 +126,15 @@ async function comDetalhes(cotacoes: Cotacao[]) {
     "SELECT id, referencia_id, nome_original, tamanho FROM anexos WHERE origem = 'cotacao' AND referencia_id = ANY($1) ORDER BY id",
     [ids],
   );
+  const historico = await todos<CotacaoHistorico>(
+    "SELECT * FROM cotacao_historico WHERE cotacao_id = ANY($1) ORDER BY cotacao_id, id DESC",
+    [ids],
+  );
   return cotacoes.map((c) => ({
     ...c,
     itens: itens.filter((it) => it.cotacao_id === c.id).map(({ calculo_json, ...it }) => ({ ...it, calculo: calculo_json ?? null })),
     anexos: anexos.filter((a) => a.referencia_id === c.id).map(({ referencia_id: _, ...a }) => a),
+    historico: historico.filter((h) => h.cotacao_id === c.id),
   }));
 }
 
@@ -147,6 +153,41 @@ router.get(
     const c = await um<Cotacao>("SELECT * FROM cotacoes WHERE protocolo = $1", [String(req.params.protocolo)]);
     if (!c) throw new HttpError(404, "Cotação não encontrada.");
     res.json((await comDetalhes([c]))[0]);
+  }),
+);
+
+// Aceitar / recusar / reabrir um orçamento. Grava o status na cotação e registra no histórico.
+router.patch(
+  "/:id/status",
+  somenteAdmin,
+  rota(async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) throw new HttpError(400, "Cotação inválida.");
+    const b = obj(req.body);
+    if (!STATUS.has(b.status)) throw new HttpError(400, "Status inválido: use 'aceita', 'recusada' ou 'recebida'.");
+    const status = b.status as StatusCotacao;
+    const motivo = txt(b.motivo, 1000) || null;
+
+    await transacao(async (client) => {
+      // FOR UPDATE: duas decisões simultâneas na mesma cotação ficam em fila.
+      const atual = await um<Pick<Cotacao, "status">>("SELECT status FROM cotacoes WHERE id = $1 FOR UPDATE", [id], client);
+      if (!atual) throw new HttpError(404, "Cotação não encontrada.");
+      if (atual.status === status) throw new HttpError(409, "A cotação já está com esse status.");
+      await client.query(
+        `UPDATE cotacoes
+            SET status = $2,
+                decidido_em = CASE WHEN $2 = 'recebida' THEN NULL ELSE now() END,
+                motivo_decisao = CASE WHEN $2 = 'recebida' THEN NULL ELSE $3 END
+          WHERE id = $1`,
+        [id, status, motivo],
+      );
+      await client.query(
+        "INSERT INTO cotacao_historico (cotacao_id, status_anterior, status_novo, motivo) VALUES ($1, $2, $3, $4)",
+        [id, atual.status, status, motivo],
+      );
+    });
+    const c = await um<Cotacao>("SELECT * FROM cotacoes WHERE id = $1", [id]);
+    res.json((await comDetalhes([c!]))[0]);
   }),
 );
 
