@@ -32,8 +32,9 @@ export const orcamentoExtraCss = `${temaCss}
           margin: 0;
           padding: 0;
           min-height: 100%;
-          overflow-x: hidden;
-          overflow-y: auto !important;
+          /* "clip" (e não "hidden"): corta o excesso horizontal sem transformar html/body em
+             contêiner de rolagem, senão o sticky do cabeçalho e do resumo deixa de funcionar. */
+          overflow-x: clip;
         }
         body {
           overscroll-behavior-y: auto;

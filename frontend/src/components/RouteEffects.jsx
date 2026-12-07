@@ -20,9 +20,8 @@ function animarEntrada() {
       ],
       { duration: 600, easing: EASE },
     );
-    // Primeiros blocos visíveis da página entram em cascata (os de baixo são revelados ao rolar).
+    // Primeiras seções da página entram em cascata (os blocos de baixo são revelados ao rolar).
     [...main.querySelectorAll("section")]
-      .filter((el) => !el.classList.contains("rh-revelar"))
       .slice(0, 3)
       .forEach((el, i) =>
         el.animate(
@@ -39,65 +38,101 @@ function animarEntrada() {
   );
 }
 
+// Blocos que aparecem sozinhos ao rolar (estilo Apple): títulos, textos, imagens, cartões, botões...
+const BLOCO = [
+  "h1", "h2", "h3", "h4", "p", "img", "table", "iframe", "form", "details", "ul", "ol", "blockquote",
+  ".grid > *", ".rounded-lg", ".rounded-xl", ".rounded-2xl", ".rounded-3xl",
+  "a.inline-flex", "button", "div.inline-flex",
+].join(", ");
+
 /**
- * Revela ao rolar: seções e cartões que começam abaixo da dobra ficam ocultos (classe rh-revelar)
- * e aparecem ao entrar na tela. Só o JS adiciona a classe: sem JS/observer, tudo fica visível.
+ * Escolhe os blocos da página: o mais externo que casa com BLOCO vira uma unidade (um cartão
+ * anima inteiro, com o que tem dentro). Blocos mais altos que a tela (ex.: o formulário do
+ * Orçamento) são divididos nos blocos de dentro, para cada parte aparecer na sua vez.
+ */
+function coletarBlocos(raiz, alturaMax) {
+  const blocos = [];
+  const visitar = (no) => {
+    for (const el of no.children) {
+      if (el.namespaceURI !== "http://www.w3.org/1999/xhtml" || el.matches("script, style, template")) continue;
+      const estilo = getComputedStyle(el);
+      // Camadas decorativas e flutuantes ficam como estão.
+      if (estilo.position === "absolute" || estilo.position === "fixed" || estilo.display === "none") continue;
+      if (!el.matches(BLOCO)) {
+        visitar(el);
+        continue;
+      }
+      if (estilo.animationName !== "none") continue; // já tem animação própria (ex.: animate-pulse)
+      if (el.getBoundingClientRect().height > alturaMax && el.querySelector(BLOCO)) {
+        visitar(el);
+        continue;
+      }
+      blocos.push(el);
+    }
+  };
+  visitar(raiz);
+  return blocos;
+}
+
+/**
+ * Revela ao rolar: os blocos abaixo da dobra ficam ocultos (atributo data-rh-revelar) e aparecem
+ * ao entrar na tela; os que entram juntos vêm em leve sequência. Só o JS marca os blocos:
+ * sem JS/IntersectionObserver, tudo fica visível. Usa atributo (e não classe) para o React não
+ * apagar a marca ao renderizar de novo.
  */
 function prepararRevelacao() {
   if (typeof IntersectionObserver === "undefined" || semMovimento()) return () => {};
   const main = document.querySelector("#root main");
   if (!main) return () => {};
 
-  const dobra = window.innerHeight * 0.92;
-  const abaixoDaDobra = (el) => el.getBoundingClientRect().top > dobra;
-  const alvos = new Set();
+  const dobra = window.innerHeight * 0.9;
+  const alvos = coletarBlocos(main, window.innerHeight * 0.85).filter(
+    (el) => el.getBoundingClientRect().top > dobra,
+  );
 
-  // Seções de primeiro nível (uma seção dentro de outra acompanha a de fora).
-  main.querySelectorAll("section").forEach((sec) => {
-    if (!sec.parentElement.closest("main section") && abaixoDaDobra(sec)) alvos.add(sec);
-  });
-  // Cartões em grade (fora de formulários) entram em cascata dentro da seção.
-  main.querySelectorAll(".grid").forEach((grade) => {
-    if (grade.closest("form")) return;
-    const itens = [...grade.children].filter((el) => !el.matches("script, style, template"));
-    if (itens.length < 2) return;
-    itens.forEach((el, i) => {
-      if (!abaixoDaDobra(el)) return;
-      el.style.setProperty("--rh-i", String(i % 6));
-      alvos.add(el);
-    });
-  });
+  const limpar = (el) => {
+    el.removeAttribute("data-rh-revelar");
+    el.style.removeProperty("--rh-atraso");
+  };
 
   const io = new IntersectionObserver(
     (entradas) => {
-      entradas.forEach((e) => {
-        if (!e.isIntersecting) return;
-        const el = e.target;
-        el.classList.add("rh-visivel");
-        io.unobserve(el);
-        // Terminada a revelação, devolve o elemento às próprias transições (hover dos cartões etc.).
-        const limpar = (ev) => {
-          if (ev && (ev.target !== el || ev.propertyName !== "translate")) return;
-          el.removeEventListener("transitionend", limpar);
-          el.classList.remove("rh-revelar", "rh-visivel");
-          el.style.removeProperty("--rh-i");
-        };
-        el.addEventListener("transitionend", limpar);
-      });
+      entradas
+        .filter((e) => e.isIntersecting)
+        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left)
+        .forEach((e, i) => {
+          const el = e.target;
+          io.unobserve(el);
+          el.style.setProperty("--rh-atraso", `${Math.min(i, 5) * 70}ms`);
+          el.setAttribute("data-rh-revelar", "visivel");
+          // Terminada a revelação, devolve o elemento às próprias transições (hover dos cartões etc.).
+          const fim = (ev) => {
+            if (ev.target !== el || ev.propertyName !== "translate") return;
+            el.removeEventListener("transitionend", fim);
+            limpar(el);
+          };
+          el.addEventListener("transitionend", fim);
+        });
     },
-    { rootMargin: "0px 0px -8% 0px", threshold: 0.08 },
+    { rootMargin: "0px 0px -10% 0px", threshold: 0.12 },
   );
   alvos.forEach((el) => {
-    el.classList.add("rh-revelar");
+    el.setAttribute("data-rh-revelar", "");
     io.observe(el);
   });
 
+  // Zoom suave das imagens ligado à rolagem (onde o navegador suporta scroll-driven animations).
+  const zoom = CSS.supports?.("animation-timeline: view()")
+    ? [...main.querySelectorAll("img")].filter(
+        (img) => img.getBoundingClientRect().top > dobra && getComputedStyle(img.parentElement).overflow === "hidden",
+      )
+    : [];
+  zoom.forEach((img) => img.setAttribute("data-rh-zoom", ""));
+
   return () => {
     io.disconnect();
-    alvos.forEach((el) => {
-      el.classList.remove("rh-revelar", "rh-visivel");
-      el.style.removeProperty("--rh-i");
-    });
+    alvos.forEach(limpar);
+    zoom.forEach((img) => img.removeAttribute("data-rh-zoom"));
   };
 }
 

@@ -25,28 +25,25 @@ function posicionar(indicador, link) {
   indicador.style.opacity = "";
 }
 
-/** Esconde o cabeçalho ao rolar para baixo, mostra ao rolar para cima e mede o progresso de leitura. */
+/** Compacta o cabeçalho depois do topo da página e mede o progresso de leitura. */
 function useRolagem(headerRef, travado, pathname) {
-  const [estado, setEstado] = useState({ rolado: false, oculto: false });
+  const [estado, setEstado] = useState({ rolado: false, compacto: false });
 
   useEffect(() => {
-    let ultimoY = window.scrollY;
     let pendente = false;
     const atualizar = () => {
       pendente = false;
       const y = window.scrollY;
       const max = document.documentElement.scrollHeight - window.innerHeight;
       headerRef.current?.style.setProperty("--rh-p", max > 0 ? Math.min(1, y / max).toFixed(4) : "0");
-      const delta = y - ultimoY;
-      // Ignora tremidas pequenas (ex.: inércia do touchpad) para não piscar o cabeçalho.
-      const mudouDirecao = Math.abs(delta) >= 6;
-      if (mudouDirecao) ultimoY = y;
       setEstado((s) => {
         const rolado = y > 8;
-        let oculto = s.oculto;
-        if (travado || y <= 160) oculto = false;
-        else if (mudouDirecao) oculto = delta > 0;
-        return s.rolado === rolado && s.oculto === oculto ? s : { rolado, oculto };
+        // Histerese (compacta após 96px, volta antes de 48px) para não oscilar perto do limite.
+        let compacto = s.compacto;
+        if (travado) compacto = false;
+        else if (y > 96) compacto = true;
+        else if (y < 48) compacto = false;
+        return s.rolado === rolado && s.compacto === compacto ? s : { rolado, compacto };
       });
     };
     const onScroll = () => {
@@ -64,9 +61,6 @@ function useRolagem(headerRef, travado, pathname) {
     };
   }, [headerRef, travado, pathname]);
 
-  // Nova página: cabeçalho sempre visível.
-  useEffect(() => setEstado((s) => (s.oculto ? { ...s, oculto: false } : s)), [pathname]);
-
   return estado;
 }
 
@@ -78,7 +72,7 @@ export default function Header() {
   const pilulaRef = useRef(null);
   const hoverRef = useRef(null);
   const [navPronta, setNavPronta] = useState(false);
-  const { rolado, oculto } = useRolagem(headerRef, menuAberto, pathname);
+  const { rolado, compacto } = useRolagem(headerRef, menuAberto, pathname);
 
   // Fecha o menu mobile ao trocar de página e com a tecla Esc.
   useEffect(() => setMenuAberto(false), [pathname]);
@@ -126,12 +120,12 @@ export default function Header() {
       <header
         ref={headerRef}
         data-rolado={rolado}
-        data-oculto={oculto}
+        data-compacto={compacto}
         className={`rh-header sticky top-0 w-full z-50 backdrop-blur-md border-b border-border-subtle ${
           rolado ? "bg-surface-card/80" : "bg-surface-card/95"
         }`}
       >
-        <div className="h-20 max-w-7xl mx-auto px-margin flex items-center justify-between gap-space-md">
+        <div className="rh-barra max-w-7xl mx-auto px-margin flex items-center justify-between gap-space-md">
           <div className="flex items-center gap-space-md">
             <Link className="rh-logo flex items-center gap-space-sm focus:outline-none" data-path="inicio" to="/">
               <img

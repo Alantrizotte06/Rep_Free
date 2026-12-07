@@ -9,16 +9,30 @@
 
 /* ---------- Cabeçalho ---------- */
 
-/* Esconde ao rolar para baixo e reaparece ao rolar para cima (sticky: não mexe no layout). */
+/* Compacta ao rolar: a barra baixa de 5rem para 4rem e a margem inferior cobre a diferença,
+   então o espaço ocupado no fluxo continua o mesmo e a página não "pula". */
 .rh-header {
+  margin-bottom: 0;
   transition:
-    transform 0.45s var(--rh-ease),
+    margin-bottom 0.4s var(--rh-ease),
     box-shadow 0.35s ease,
     background-color 0.35s ease;
-  will-change: transform;
 }
-.rh-header[data-oculto="true"] {
-  transform: translateY(-100%);
+.rh-barra {
+  height: 5rem;
+  transition: height 0.4s var(--rh-ease);
+}
+.rh-logo img {
+  height: 3rem;
+}
+.rh-header[data-compacto="true"] {
+  margin-bottom: 1rem;
+}
+.rh-header[data-compacto="true"] .rh-barra {
+  height: 4rem;
+}
+.rh-header[data-compacto="true"] .rh-logo img {
+  height: 2.5rem;
 }
 .rh-header[data-rolado="true"] {
   box-shadow: 0 6px 24px -14px rgba(16, 32, 24, 0.18);
@@ -43,7 +57,7 @@ html.dark .rh-header[data-rolado="true"] {
 
 /* Logo: leve elevação ao passar o mouse. */
 .rh-logo img {
-  transition: transform 0.4s var(--rh-ease), filter 0.4s ease;
+  transition: transform 0.4s var(--rh-ease), filter 0.4s ease, height 0.4s var(--rh-ease);
 }
 .rh-logo:hover img {
   transform: scale(1.03);
@@ -256,21 +270,38 @@ html.dark .rh-header[data-rolado="true"] {
   }
 }
 
-/* Revelar ao rolar: o JS marca o que está abaixo da dobra; aparece ao entrar na tela. */
-.rh-revelar {
+/* Revelar ao rolar (estilo Apple): o JS marca os blocos abaixo da dobra; cada um sobe e
+   aparece ao entrar na tela. "translate" é uma propriedade separada de "transform", então não
+   briga com os hovers dos cartões (hover:-translate-y, scale...). */
+[data-rh-revelar] {
   opacity: 0;
-  translate: 0 32px;
+  translate: 0 28px;
   transition:
-    opacity 0.7s ease,
-    translate 0.8s var(--rh-ease);
-  transition-delay: calc(var(--rh-i, 0) * 70ms);
+    opacity 0.8s cubic-bezier(0.25, 0.1, 0.25, 1),
+    translate 0.9s var(--rh-ease);
+  transition-delay: var(--rh-atraso, 0ms);
 }
-.rh-revelar.rh-visivel {
+[data-rh-revelar="visivel"] {
   opacity: 1;
   translate: none;
 }
+
+/* Imagens: leve zoom out conforme entram na tela, acompanhando a rolagem. */
+@supports (animation-timeline: view()) {
+  [data-rh-zoom] {
+    animation: rh-zoom linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 50%;
+  }
+  @keyframes rh-zoom {
+    from {
+      scale: 1.12;
+    }
+  }
+}
+
 @media print {
-  .rh-revelar {
+  [data-rh-revelar] {
     opacity: 1 !important;
     translate: none !important;
   }
@@ -279,6 +310,7 @@ html.dark .rh-header[data-rolado="true"] {
 /* ---------- Acessibilidade ---------- */
 @media (prefers-reduced-motion: reduce) {
   .rh-header,
+  .rh-barra,
   .rh-pilula,
   .rh-hover,
   .rh-menu,
@@ -293,10 +325,13 @@ html.dark .rh-header[data-rolado="true"] {
     animation: none !important;
   }
   .rh-carga { display: none; }
-  .rh-revelar {
+  [data-rh-revelar] {
     opacity: 1 !important;
     translate: none !important;
     transition: none !important;
+  }
+  [data-rh-zoom] {
+    animation: none !important;
   }
   ::view-transition-group(*),
   ::view-transition-old(*),

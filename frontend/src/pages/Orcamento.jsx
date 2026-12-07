@@ -442,7 +442,7 @@ function ProformaContent({
 }
 
 export default function Orcamento() {
-  usePageMeta("Solicitação de Orçamento & Engenharia de Vedações", "bg-surface font-body-md text-on-surface antialiased selection:bg-secondary selection:text-white min-h-screen flex flex-col w-full overflow-x-hidden");
+  usePageMeta("Solicitação de Orçamento & Engenharia de Vedações", "bg-surface font-body-md text-on-surface antialiased selection:bg-secondary selection:text-white min-h-screen flex flex-col w-full overflow-x-clip");
 
   const [conclusaoSalva] = useState(lerConclusao);
   const [filtroPerfil, setFiltroPerfil] = useState("all");
