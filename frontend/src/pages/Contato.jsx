@@ -43,63 +43,24 @@ export default function Contato() {
   return (
     <>
       <main
-        className="w-full bg-surface min-h-[calc(100vh-20rem)] pt-20"
+        className="w-full bg-surface min-h-[calc(100vh-20rem)]"
       >
         <div className="flex flex-col w-full">
-          {/* Top Technical Banner / Operational Status Bar */}
-          <section
-            className="w-full bg-industrial-dark text-on-primary py-space-xs px-margin"
-          >
-            <div
-              className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-space-sm font-label-code text-body-sm"
-            >
-              <div className="flex items-center gap-space-sm">
-                <span
-                  className="inline-flex items-center gap-1.5 px-space-xs py-0.5 rounded-lg bg-emerald-glow/20 text-emerald-glow font-bold"
-                >
-                  <span
-                    className="w-2 h-2 rounded-full bg-emerald-glow"
-                  ></span>
-                  Central técnica
-                </span>
-                <span className="text-on-primary/60 hidden sm:inline">
-                  |
-                </span>
-                <span className="text-on-primary/80 hidden sm:inline">
-                  Atendimento Industrial: Seg a Sex 08:00 – 18:00
-                </span>
-              </div>
-              <div className="flex items-center gap-space-md">
-                <span className="text-on-primary/80 hidden md:inline">
-                  Cidade/UF • Polo Industrial
-                </span>
-                <a
-                  className="inline-flex items-center gap-1 text-emerald-glow hover:text-white transition-colors"
-                  href="https://wa.me/5541996141352"
-                  rel="noopener noreferrer"
-                  target="_blank"
-                >
-                  <span className="material-symbols-outlined text-[16px]">
-                    bolt
-                  </span>
-                  <span>
-                    Plantão Especializado Ativo
-                  </span>
-                </a>
-              </div>
-            </div>
-          </section>
           {/* Hero Section */}
           <section
-            className="w-full bg-primary-container text-on-primary py-space-2xl px-margin relative overflow-hidden rounded-b-[2rem] lg:rounded-b-[2.5rem]"
+            className="w-full bg-industrial-dark text-on-primary relative overflow-hidden rounded-b-[2rem] lg:rounded-b-[2.5rem]"
           >
-            <div className="max-w-7xl mx-auto relative z-10">
+            {/* Laser-grid ambient detail */}
+            <div
+              className="absolute inset-0 opacity-10 pointer-events-none bg-[radial-gradient(#10b981_1px,transparent_1px)] [background-size:24px_24px]"
+            ></div>
+            <div className="max-w-7xl mx-auto px-margin py-space-3xl relative z-10">
               <div
                 className="flex flex-col lg:flex-row lg:items-end justify-between gap-space-xl"
               >
                 <div className="max-w-3xl space-y-space-md">
                   <div
-                    className="inline-flex items-center gap-2 px-space-sm py-1 rounded-lg bg-white/10 text-emerald-glow font-label-caps"
+                    className="inline-flex items-center gap-space-xs px-space-sm py-1 rounded bg-primary-container/80 text-emerald-glow font-label-caps text-label-caps"
                   >
                     <span className="material-symbols-outlined text-[16px]">
                       contact_support
@@ -109,19 +70,19 @@ export default function Contato() {
                     </span>
                   </div>
                   <h1
-                    className="font-display-hero text-headline-xl md:text-display-hero text-white tracking-tight leading-tight"
+                    className="font-headline-xl text-headline-xl text-white tracking-tight"
                   >
                     Fale com a Equipe Técnica e Comercial da Empresa
                   </h1>
                   <p
-                    className="font-body-lg text-body-lg text-white/85 max-w-2xl leading-relaxed"
+                    className="font-body-lg text-body-lg text-on-primary/80 max-w-2xl leading-relaxed"
                   >
                     Canais imediatos para engenheiros mecânicos, gestores de suprimentos e equipes de manutenção preditiva. Apoio técnico para gaxetas usinadas SKF Seal Jet, anéis O-Ring de bancada, retentores e projetos especiais sob amostra.
                   </p>
                 </div>
                 {/* Quick Access Metric Card */}
                 <div
-                  className="bg-industrial-dark/80 rounded-xl p-space-md shadow-xl lg:min-w-[340px] space-y-space-sm"
+                  className="bg-white/5 rounded-xl p-space-md lg:min-w-[340px] space-y-space-sm"
                 >
                   <div
                     className="flex items-center justify-between text-on-primary/70 font-label-caps text-label-caps"
@@ -193,7 +154,7 @@ export default function Contato() {
                     Canais de atendimento
                   </span>
                   <h2
-                    className="font-headline-xl text-headline-xl text-on-surface"
+                    className="font-headline-xl text-headline-xl text-primary font-bold"
                   >
                     Canais Oficiais de Atendimento
                   </h2>
@@ -475,7 +436,7 @@ export default function Contato() {
                     Como chegar
                   </span>
                   <h2
-                    className="font-headline-xl text-headline-xl text-on-surface"
+                    className="font-headline-xl text-headline-xl text-primary font-bold"
                   >
                     Base Operacional
                   </h2>
@@ -489,7 +450,7 @@ export default function Contato() {
                   className="flex items-center gap-space-sm font-label-code text-body-sm"
                 >
                   <span
-                    className="px-space-sm py-1 rounded-lg bg-surface-container font-semibold text-primary flex items-center gap-1"
+                    className="px-space-sm py-1 rounded bg-surface-container font-semibold text-primary flex items-center gap-1"
                   >
                     <span className="material-symbols-outlined text-[18px]">
                       local_shipping
@@ -497,7 +458,7 @@ export default function Contato() {
                     Acesso Livre a Veículos Pesados
                   </span>
                   <span
-                    className="px-space-sm py-1 rounded-lg bg-surface-container-high font-semibold text-on-surface flex items-center gap-1"
+                    className="px-space-sm py-1 rounded bg-surface-container-high font-semibold text-on-surface flex items-center gap-1"
                   >
                     <span className="material-symbols-outlined text-[18px]">
                       local_parking
@@ -706,7 +667,7 @@ export default function Contato() {
           </section>
           {/* Technical Inquiry Form & Direct Dispatch */}
           <section
-            className="w-full bg-surface-slate py-space-3xl px-margin relative"
+            className="w-full bg-surface-slate py-space-2xl px-margin relative"
           >
             <div className="max-w-7xl mx-auto">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-2xl">
@@ -719,7 +680,7 @@ export default function Contato() {
                       Atendimento B2B
                     </span>
                     <h2
-                      className="font-headline-xl text-headline-xl text-on-surface"
+                      className="font-headline-xl text-headline-xl text-primary font-bold"
                     >
                       Envie sua Mensagem ou Desenho Técnico
                     </h2>
@@ -1009,7 +970,7 @@ export default function Contato() {
                   Dúvidas frequentes
                 </span>
                 <h2
-                  className="font-headline-xl text-headline-xl text-on-surface"
+                  className="font-headline-xl text-headline-xl text-primary font-bold"
                 >
                   Perguntas Frequentes (FAQ)
                 </h2>
@@ -1030,13 +991,12 @@ export default function Contato() {
                     type="button"
                   >
                     <span
-                      className="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary transition-colors flex items-center gap-2"
+                      className="font-headline-sm text-headline-sm text-primary font-bold group-hover:text-secondary transition-colors"
                     >
-                      <span className="w-2 h-2 rounded-full bg-secondary"></span>
                       Como funcionam os envios para outras cidades e estados do Brasil?
                     </span>
                     <span
-                      className={`material-symbols-outlined faq-icon text-on-surface-variant transition-transform duration-200${faqAbertos.has(0) ? " rotate-180" : ""}`}
+                      className={`material-symbols-outlined faq-icon text-secondary transition-transform duration-200${faqAbertos.has(0) ? " rotate-180" : ""}`}
                     >
                       expand_more
                     </span>
@@ -1079,13 +1039,12 @@ export default function Contato() {
                     type="button"
                   >
                     <span
-                      className="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary transition-colors flex items-center gap-2"
+                      className="font-headline-sm text-headline-sm text-primary font-bold group-hover:text-secondary transition-colors"
                     >
-                      <span className="w-2 h-2 rounded-full bg-secondary"></span>
                       A Empresa realiza faturamento via boleto bancário para Pessoa Jurídica (PJ)?
                     </span>
                     <span
-                      className={`material-symbols-outlined faq-icon text-on-surface-variant transition-transform duration-200${faqAbertos.has(1) ? " rotate-180" : ""}`}
+                      className={`material-symbols-outlined faq-icon text-secondary transition-transform duration-200${faqAbertos.has(1) ? " rotate-180" : ""}`}
                     >
                       expand_more
                     </span>
@@ -1128,13 +1087,12 @@ export default function Contato() {
                     type="button"
                   >
                     <span
-                      className="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary transition-colors flex items-center gap-2"
+                      className="font-headline-sm text-headline-sm text-primary font-bold group-hover:text-secondary transition-colors"
                     >
-                      <span className="w-2 h-2 rounded-full bg-secondary"></span>
                       Qual é a política para envio de amostras físicas para análise de bancada?
                     </span>
                     <span
-                      className={`material-symbols-outlined faq-icon text-on-surface-variant transition-transform duration-200${faqAbertos.has(2) ? " rotate-180" : ""}`}
+                      className={`material-symbols-outlined faq-icon text-secondary transition-transform duration-200${faqAbertos.has(2) ? " rotate-180" : ""}`}
                     >
                       expand_more
                     </span>
@@ -1177,13 +1135,12 @@ export default function Contato() {
                     type="button"
                   >
                     <span
-                      className="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary transition-colors flex items-center gap-2"
+                      className="font-headline-sm text-headline-sm text-primary font-bold group-hover:text-secondary transition-colors"
                     >
-                      <span className="w-2 h-2 rounded-full bg-secondary"></span>
                       É possível retirar peças diretamente no balcão da empresa?
                     </span>
                     <span
-                      className={`material-symbols-outlined faq-icon text-on-surface-variant transition-transform duration-200${faqAbertos.has(3) ? " rotate-180" : ""}`}
+                      className={`material-symbols-outlined faq-icon text-secondary transition-transform duration-200${faqAbertos.has(3) ? " rotate-180" : ""}`}
                     >
                       expand_more
                     </span>
@@ -1201,20 +1158,23 @@ export default function Contato() {
           </section>
           {/* Industrial Direct CTA Banner */}
           <section
-            className="w-full bg-primary-container text-white py-space-xl px-margin"
+            className="w-full bg-primary-container text-white py-space-2xl px-margin"
           >
             <div
               className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-space-lg"
             >
               <div className="space-y-space-xs text-center md:text-left">
-                <span
-                  className="font-label-caps text-label-caps text-emerald-glow font-bold"
+                <div
+                  className="inline-flex items-center gap-space-xs px-space-sm py-1 rounded bg-white/10 text-emerald-glow font-label-caps text-label-caps"
                 >
+                  <span className="material-symbols-outlined text-[16px]">
+                    bolt
+                  </span>
                   PARADA EMERGENCIAL DE EQUIPAMENTO?
-                </span>
-                <h3 className="font-headline-lg text-headline-lg text-white">
+                </div>
+                <h2 className="font-headline-xl text-headline-xl text-white tracking-tight">
                   Consulte nosso estoque ou solicite usinagem imediata
-                </h3>
+                </h2>
                 <p className="font-body-md text-body-md text-white/80 max-w-xl">
                   Atendemos técnicos e gestores que precisam restabelecer a operação de prensas, escavadeiras e cilindros com tolerância dimensional precisa.
                 </p>
