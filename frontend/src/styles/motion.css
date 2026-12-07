@@ -218,6 +218,64 @@ html.dark .rh-header[data-rolado="true"] {
   100% { transform: scaleX(1); opacity: 0; }
 }
 
+/* Transição entre páginas (View Transitions API, onde houver suporte).
+   O cabeçalho é capturado à parte e fica parado; só o conteúdo troca. */
+.rh-header {
+  view-transition-name: rh-header;
+}
+::view-transition-group(rh-header) {
+  animation-duration: 0.45s;
+  animation-timing-function: var(--rh-ease);
+}
+::view-transition-old(rh-header),
+::view-transition-new(rh-header) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(rh-header) {
+  display: none;
+}
+/* Página que sai: desce de opacidade, sobe um pouco e desfoca. */
+::view-transition-old(root) {
+  animation: rh-sair 0.28s cubic-bezier(0.4, 0, 1, 1) both;
+}
+/* Página que entra: aparece logo depois (o conteúdo dela tem a própria animação de entrada). */
+::view-transition-new(root) {
+  animation: rh-entrar 0.42s var(--rh-ease) 0.12s both;
+}
+@keyframes rh-sair {
+  to {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.99);
+    filter: blur(4px);
+  }
+}
+@keyframes rh-entrar {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Revelar ao rolar: o JS marca o que está abaixo da dobra; aparece ao entrar na tela. */
+.rh-revelar {
+  opacity: 0;
+  translate: 0 32px;
+  transition:
+    opacity 0.7s ease,
+    translate 0.8s var(--rh-ease);
+  transition-delay: calc(var(--rh-i, 0) * 70ms);
+}
+.rh-revelar.rh-visivel {
+  opacity: 1;
+  translate: none;
+}
+@media print {
+  .rh-revelar {
+    opacity: 1 !important;
+    translate: none !important;
+  }
+}
+
 /* ---------- Acessibilidade ---------- */
 @media (prefers-reduced-motion: reduce) {
   .rh-header,
@@ -235,4 +293,14 @@ html.dark .rh-header[data-rolado="true"] {
     animation: none !important;
   }
   .rh-carga { display: none; }
+  .rh-revelar {
+    opacity: 1 !important;
+    translate: none !important;
+    transition: none !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
