@@ -1,6 +1,6 @@
 // Cada página HTML original carregava o próprio Tailwind (via CDN) com uma config específica.
-// Para preservar o layout pixel a pixel, mantemos dois CSS compilados e aplicamos
-// apenas o da rota ativa: a página de Orçamento usa uma config diferente das demais.
+// Para preservar o layout pixel a pixel, mantemos um CSS compilado por tema (main, orcamento
+// + header, admin) e aplicamos apenas o da rota ativa: o Orçamento e o /admin usam configs próprias.
 import mainTailwind from "./main.css?inline";
 import orcamentoTailwind from "./orcamento.css?inline";
 import headerTailwind from "./header.css?inline";
