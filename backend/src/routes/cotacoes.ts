@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { calcularCotacao } from "../calculo/motor.ts";
+import { buchasCompativeis, listarBuchas } from "../calculo/buchas.ts";
 import { carregarParametros } from "../calculo/repositorio.ts";
 import { pool, todos, transacao, um, type Executor } from "../db.ts";
 import type { AnexoResumo, Canal, Cotacao, CotacaoHistorico, CotacaoItem, StatusCotacao, Unidade } from "../types/models.ts";
@@ -118,7 +119,10 @@ router.post(
   }),
 );
 
-/** Junta itens (com o cálculo já como objeto), anexos e histórico a cada cotação, com 3 consultas no total. */
+/**
+ * Junta itens (com o cálculo já como objeto), anexos e histórico a cada cotação.
+ * Cada item recebe também as buchas do estoque ATUAL compatíveis com as suas medidas.
+ */
 async function comDetalhes(cotacoes: Cotacao[]) {
   const ids = cotacoes.map((c) => c.id);
   const itens = await todos<CotacaoItem>("SELECT * FROM cotacao_itens WHERE cotacao_id = ANY($1) ORDER BY cotacao_id, ordem", [ids]);
@@ -130,9 +134,20 @@ async function comDetalhes(cotacoes: Cotacao[]) {
     "SELECT * FROM cotacao_historico WHERE cotacao_id = ANY($1) ORDER BY cotacao_id, id DESC",
     [ids],
   );
+  const [{ parametros }, buchas] = await Promise.all([carregarParametros(), listarBuchas()]);
   return cotacoes.map((c) => ({
     ...c,
-    itens: itens.filter((it) => it.cotacao_id === c.id).map(({ calculo_json, ...it }) => ({ ...it, calculo: calculo_json ?? null })),
+    itens: itens
+      .filter((it) => it.cotacao_id === c.id)
+      .map(({ calculo_json, ...it }) => ({
+        ...it,
+        calculo: calculo_json ?? null,
+        buchas: buchasCompativeis(
+          { din: it.d_interno, dout: it.d_externo, h: it.altura, unit: it.unidade, material: it.material, quantity: it.quantidade },
+          buchas,
+          parametros,
+        ),
+      })),
     anexos: anexos.filter((a) => a.referencia_id === c.id).map(({ referencia_id: _, ...a }) => a),
     historico: historico.filter((h) => h.cotacao_id === c.id),
   }));

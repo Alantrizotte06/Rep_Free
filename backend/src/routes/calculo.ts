@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { calcularCotacao, custoHoraMaquina, paraCliente, type ItemEntrada } from "../calculo/motor.ts";
 import { ParametrosInvalidos } from "../calculo/parametros.ts";
+import { atualizarBucha, buchasCompativeis, criarBucha, excluirBucha, listarBuchas } from "../calculo/buchas.ts";
 import { carregarParametros, restaurarPadrao, salvarParametros } from "../calculo/repositorio.ts";
 import { HttpError, obj, rota, somenteAdmin, txt } from "../util.ts";
 
@@ -34,7 +35,11 @@ router.post(
   somenteAdmin,
   rota(async (req, res) => {
     const { itens, urgencia } = lerItens(req.body);
-    res.json(calcularCotacao(itens, (await carregarParametros()).parametros, urgencia));
+    const [{ parametros }, buchas] = await Promise.all([carregarParametros(), listarBuchas()]);
+    res.json({
+      ...calcularCotacao(itens, parametros, urgencia),
+      buchas: itens.map((it) => buchasCompativeis(it, buchas, parametros)),
+    });
   }),
 );
 
@@ -67,6 +72,49 @@ router.delete(
   rota(async (_req, res) => {
     const parametros = await restaurarPadrao();
     res.json({ parametros, custoHoraMaquina: custoHoraMaquina(parametros), padrao: true });
+  }),
+);
+
+// ---------------------------------------------------------------------------------------------
+// Estoque de buchas (tubos de matéria-prima)
+// ---------------------------------------------------------------------------------------------
+
+function idDe(v: unknown): number {
+  const id = Number(v);
+  if (!Number.isInteger(id) || id <= 0) throw new HttpError(400, "Bucha inválida.");
+  return id;
+}
+
+router.get(
+  "/buchas",
+  somenteAdmin,
+  rota(async (_req, res) => {
+    res.json(await listarBuchas());
+  }),
+);
+
+router.post(
+  "/buchas",
+  somenteAdmin,
+  rota(async (req, res) => {
+    res.status(201).json(await criarBucha(req.body));
+  }),
+);
+
+router.put(
+  "/buchas/:id",
+  somenteAdmin,
+  rota(async (req, res) => {
+    res.json(await atualizarBucha(idDe(req.params.id), req.body));
+  }),
+);
+
+router.delete(
+  "/buchas/:id",
+  somenteAdmin,
+  rota(async (req, res) => {
+    await excluirBucha(idDe(req.params.id));
+    res.status(204).end();
   }),
 );
 
