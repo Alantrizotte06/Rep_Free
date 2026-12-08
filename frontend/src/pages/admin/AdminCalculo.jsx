@@ -1,6 +1,7 @@
 // Painel interno: parâmetros do cálculo de custo/preço (CNC SKF SEAL JET), simulador e cotações recebidas.
 // Protegido pelo ADMIN_TOKEN do servidor (o token fica só nesta aba do navegador).
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import usePageMeta from "../../hooks/usePageMeta";
 import { adminApi } from "../../lib/api";
@@ -139,6 +140,7 @@ function Selo({ children, tom = "neutro", icone }) {
     verde: "bg-secondary/10 text-secondary ring-secondary/20",
     ambar: "bg-amber-500/10 text-amber-700 ring-amber-500/25 dark:text-amber-300",
     vermelho: "bg-urgent-red/10 text-urgent-red ring-urgent-red/25 dark:text-red-300",
+    azul: "bg-sky-500/10 text-sky-700 ring-sky-500/25 dark:text-sky-300",
   };
   return (
     <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${tons[tom]}`}>
@@ -973,8 +975,28 @@ const STATUS = {
   recebida: { rotulo: "Pendente", tom: "neutro", icone: "hourglass_empty" },
   aceita: { rotulo: "Aceito", tom: "verde", icone: "check_circle" },
   recusada: { rotulo: "Recusado", tom: "vermelho", icone: "cancel" },
+  concluida: { rotulo: "Concluído", tom: "azul", icone: "task_alt" },
 };
 const infoStatus = (s) => STATUS[s] || STATUS.recebida;
+/** Ordem das colunas do kanban. */
+const ORDEM_STATUS = ["recebida", "aceita", "concluida", "recusada"];
+/** Mudanças de status permitidas (o servidor só aceita concluir a partir de "aceita"). */
+const TRANSICOES = {
+  recebida: ["aceita", "recusada"],
+  aceita: ["recebida", "concluida"],
+  concluida: ["aceita", "recebida"],
+  recusada: ["recebida"],
+};
+const podeMover = (de, para) => (TRANSICOES[de || "recebida"] || []).includes(para);
+
+/** Texto do confirm() antes de mudar o status (null = não pede confirmação). Concluir tem confirmação própria. */
+function confirmacaoStatus(c, para) {
+  const estorno = c.status === "concluida" ? "\nAs buchas baixadas voltam ao estoque." : "";
+  if (para === "recusada") return `Recusar o orçamento ${c.protocolo}?`;
+  if (para === "recebida") return `Reabrir o orçamento ${c.protocolo} como pendente?${estorno}`;
+  if (para === "aceita" && c.status === "concluida") return `Reabrir a produção do orçamento ${c.protocolo}?${estorno}`;
+  return null;
+}
 
 function SeloStatus({ status }) {
   const i = infoStatus(status);
@@ -985,21 +1007,93 @@ function SeloStatus({ status }) {
   );
 }
 
-/** Aceitar / recusar o orçamento (grava no banco) e histórico das decisões. */
-function DecisaoCotacao({ c, token, onAtualizada }) {
+/** "1 × 52 mm, 2 × 4 mm" — retalhos que voltam ao estoque. */
+const textoRetalhos = (rs) => rs.map((r) => `${r.quantidade} × ${fmt(r.comprimentoMm)} mm`).join(", ");
+
+/** Bucha sugerida para concluir um item: a primeira opção (com estoque, melhor aproveitamento) que atende o lote. */
+const buchaSugerida = (it) => it.buchas?.opcoes?.find((o) => o.atendeLote)?.id ?? null;
+
+/** Escolha da bucha de cada item antes de concluir (só a conclusão baixa o estoque). */
+function EscolhaBuchas({ itens, escolhas, setEscolha }) {
+  return (
+    <div className="space-y-2">
+      <p className={rotuloCampo}>Buchas a baixar do estoque</p>
+      <ul className="space-y-2">
+        {itens.map((it) => {
+          const opcoes = it.buchas?.opcoes || [];
+          const escolhida = opcoes.find((o) => o.id === escolhas[it.id]);
+          return (
+            <li key={it.id} className="grid gap-1 sm:grid-cols-[minmax(0,14rem)_1fr] sm:items-center">
+              <span className="truncate text-sm text-on-surface">
+                <span className="font-label-code font-bold">{it.ordem}.</span> {it.perfil} · {it.quantidade} pçs
+              </span>
+              <select
+                className={input}
+                value={escolhas[it.id] ?? ""}
+                onChange={(e) => setEscolha(it.id, e.target.value ? Number(e.target.value) : null)}
+                aria-label={`Bucha do item ${it.ordem}`}
+              >
+                <option value="">Não baixar estoque</option>
+                {opcoes.map((o) => (
+                  <option key={o.id} value={o.id} disabled={!o.atendeLote}>
+                    {o.material} Ø{fmt(o.dInternoMm)} × Ø{fmt(o.dExternoMm)} × {fmt(o.comprimentoMm)} — corta {o.buchasNecessarias}, estoque{" "}
+                    {o.estoque}
+                    {o.atendeLote ? "" : " (insuficiente)"}
+                  </option>
+                ))}
+              </select>
+              {escolhida && (
+                <span className="text-xs text-on-surface-variant sm:col-start-2">
+                  Corta {escolhida.buchasNecessarias} bucha{escolhida.buchasNecessarias > 1 ? "s" : ""} (restam{" "}
+                  {escolhida.estoque - escolhida.buchasNecessarias} inteiras)
+                  {escolhida.retalhos?.length ? `; volta ao estoque como retalho: ${textoRetalhos(escolhida.retalhos)}.` : "; sem retalho aproveitável."}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** Aceitar / recusar / concluir o orçamento (grava no banco), histórico e baixas de estoque. */
+function DecisaoCotacao({ c, token, onAtualizada, concluirAoAbrir = false }) {
   const [motivo, setMotivo] = useState("");
   const [enviando, setEnviando] = useState(null);
   const [erro, setErro] = useState(null);
+  const [concluindo, setConcluindo] = useState(false);
+  const [escolhas, setEscolhas] = useState({});
   const pendente = !c.status || c.status === "recebida";
+  const aceita = c.status === "aceita";
+  const concluida = c.status === "concluida";
+  const baixasAtivas = (c.baixas || []).filter((b) => !b.estornado_em);
+
+  function abrirConclusao() {
+    setEscolhas(Object.fromEntries(c.itens.map((it) => [it.id, buchaSugerida(it)])));
+    setErro(null);
+    setConcluindo(true);
+  }
+  // Card solto na coluna "Concluído" do kanban: já abre a escolha das buchas.
+  useEffect(() => {
+    if (concluirAoAbrir && c.status === "aceita") abrirConclusao();
+  }, [concluirAoAbrir]);
 
   async function decidir(status) {
-    if (status === "recusada" && !window.confirm(`Recusar o orçamento ${c.protocolo}?`)) return;
-    if (status === "recebida" && !window.confirm(`Reabrir o orçamento ${c.protocolo} como pendente?`)) return;
+    const pergunta = confirmacaoStatus(c, status);
+    if (pergunta && !window.confirm(pergunta)) return;
+    const buchas = status === "concluida" ? c.itens.map((it) => ({ itemId: it.id, buchaId: escolhas[it.id] ?? null })) : undefined;
+    if (status === "concluida") {
+      const total = buchas.filter((x) => x.buchaId != null).length;
+      if (!window.confirm(`Concluir o orçamento ${c.protocolo}?\n${total ? `Serão baixadas do estoque as buchas de ${total} item(ns).` : "Nenhuma bucha será baixada do estoque."}`))
+        return;
+    }
     setEnviando(status);
     setErro(null);
     try {
-      onAtualizada(await adminApi.decidirCotacao(token, c.id, status, motivo.trim() || undefined));
+      onAtualizada(await adminApi.decidirCotacao(token, c.id, status, motivo.trim() || undefined, buchas));
       setMotivo("");
+      setConcluindo(false);
     } catch (err) {
       setErro(err.message);
     } finally {
@@ -1007,15 +1101,31 @@ function DecisaoCotacao({ c, token, onAtualizada }) {
     }
   }
 
+  const girando = (s) => (enviando === s ? "animate-spin" : "");
   const info = infoStatus(c.status);
+  const campoMotivo = (placeholder) => (
+    <label className="block space-y-1">
+      <span className={rotuloCampo}>Observação (opcional)</span>
+      <textarea
+        className={`${input} min-h-[64px] resize-y`}
+        maxLength={1000}
+        placeholder={placeholder}
+        value={motivo}
+        onChange={(e) => setMotivo(e.target.value)}
+      />
+    </label>
+  );
+
   return (
     <div
       className={`rounded-xl border p-4 space-y-3 ${
-        c.status === "aceita"
-          ? "border-secondary/30 bg-secondary/5"
-          : c.status === "recusada"
-            ? "border-urgent-red/30 bg-urgent-red/5"
-            : "border-border-subtle bg-surface-card"
+        concluida
+          ? "border-sky-500/30 bg-sky-500/5"
+          : aceita
+            ? "border-secondary/30 bg-secondary/5"
+            : c.status === "recusada"
+              ? "border-urgent-red/30 bg-urgent-red/5"
+              : "border-border-subtle bg-surface-card"
       }`}
     >
       <div className="flex flex-wrap items-center gap-3">
@@ -1026,9 +1136,10 @@ function DecisaoCotacao({ c, token, onAtualizada }) {
         <SeloStatus status={c.status} />
         {!pendente && c.decidido_em && (
           <span className="text-xs text-on-surface-variant">
-            {info.rotulo} em {dataBr(c.decidido_em)}
+            {concluida ? "Aceito" : info.rotulo} em {dataBr(c.decidido_em)}
           </span>
         )}
+        {concluida && c.concluido_em && <span className="text-xs text-on-surface-variant">· Concluído em {dataBr(c.concluido_em)}</span>}
       </div>
 
       {!pendente && c.motivo_decisao && (
@@ -1037,21 +1148,12 @@ function DecisaoCotacao({ c, token, onAtualizada }) {
         </p>
       )}
 
-      {pendente ? (
+      {pendente && (
         <div className="space-y-3">
-          <label className="block space-y-1">
-            <span className={rotuloCampo}>Observação (opcional)</span>
-            <textarea
-              className={`${input} min-h-[64px] resize-y`}
-              maxLength={1000}
-              placeholder="Ex.: prazo aprovado pelo cliente / preço acima do orçamento do cliente…"
-              value={motivo}
-              onChange={(e) => setMotivo(e.target.value)}
-            />
-          </label>
+          {campoMotivo("Ex.: prazo aprovado pelo cliente / preço acima do orçamento do cliente…")}
           <div className="flex flex-wrap gap-2">
             <button type="button" className={botaoPrimario} onClick={() => decidir("aceita")} disabled={!!enviando}>
-              <Icone nome={enviando === "aceita" ? "progress_activity" : "check"} className={`text-[18px] ${enviando === "aceita" ? "animate-spin" : ""}`} />
+              <Icone nome={enviando === "aceita" ? "progress_activity" : "check"} className={`text-[18px] ${girando("aceita")}`} />
               Aceitar orçamento
             </button>
             <button
@@ -1060,16 +1162,78 @@ function DecisaoCotacao({ c, token, onAtualizada }) {
               onClick={() => decidir("recusada")}
               disabled={!!enviando}
             >
-              <Icone nome={enviando === "recusada" ? "progress_activity" : "close"} className={`text-[18px] ${enviando === "recusada" ? "animate-spin" : ""}`} />
+              <Icone nome={enviando === "recusada" ? "progress_activity" : "close"} className={`text-[18px] ${girando("recusada")}`} />
               Recusar orçamento
             </button>
           </div>
         </div>
-      ) : (
+      )}
+
+      {aceita && concluindo && (
+        <div className="space-y-3 rounded-lg border border-border-subtle bg-surface-card p-3">
+          <EscolhaBuchas itens={c.itens} escolhas={escolhas} setEscolha={(id, v) => setEscolhas((e) => ({ ...e, [id]: v }))} />
+          {campoMotivo("Ex.: peças entregues / NF 1234…")}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={botaoPrimario} onClick={() => decidir("concluida")} disabled={!!enviando}>
+              <Icone nome={enviando === "concluida" ? "progress_activity" : "task_alt"} className={`text-[18px] ${girando("concluida")}`} />
+              Concluir e baixar estoque
+            </button>
+            <button type="button" className={botaoSecundario} onClick={() => setConcluindo(false)} disabled={!!enviando}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {aceita && !concluindo && (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={botaoPrimario} onClick={abrirConclusao} disabled={!!enviando}>
+            <Icone nome="task_alt" className="text-[18px]" />
+            Concluir orçamento
+          </button>
+          <button type="button" className={botaoSecundario} onClick={() => decidir("recebida")} disabled={!!enviando}>
+            <Icone nome={enviando === "recebida" ? "progress_activity" : "undo"} className={`text-[18px] ${girando("recebida")}`} />
+            Reabrir como pendente
+          </button>
+        </div>
+      )}
+
+      {c.status === "recusada" && (
         <button type="button" className={botaoSecundario} onClick={() => decidir("recebida")} disabled={!!enviando}>
           <Icone nome={enviando ? "progress_activity" : "undo"} className={`text-[18px] ${enviando ? "animate-spin" : ""}`} />
           Reabrir como pendente
         </button>
+      )}
+
+      {concluida && (
+        <div className="space-y-3">
+          <div className="text-sm">
+            <p className={`${rotuloCampo} mb-1`}>Baixas de estoque</p>
+            {baixasAtivas.length ? (
+              <ul className="space-y-1">
+                {baixasAtivas.map((b) => {
+                  const item = c.itens.find((it) => it.id === b.item_id);
+                  return (
+                    <li key={b.id} className="flex flex-wrap items-center gap-2 text-on-surface">
+                      <Icone nome="inventory_2" className="text-[16px] text-on-surface-variant" />
+                      {item && <span className="font-label-code text-xs font-bold">Item {item.ordem}</span>}
+                      <span>{b.bucha_descricao}</span>
+                      <Selo tom="azul">−{b.quantidade}</Selo>
+                      {b.retalhos?.length > 0 && <span className="text-xs text-on-surface-variant">retalho: +{textoRetalhos(b.retalhos)}</span>}
+                      {b.bucha_id == null && <span className="text-xs text-on-surface-variant">(bucha excluída do cadastro)</span>}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="text-on-surface-variant">Nenhuma bucha foi baixada nesta conclusão.</p>
+            )}
+          </div>
+          <button type="button" className={botaoSecundario} onClick={() => decidir("aceita")} disabled={!!enviando}>
+            <Icone nome={enviando ? "progress_activity" : "undo"} className={`text-[18px] ${enviando ? "animate-spin" : ""}`} />
+            Reabrir produção (estornar estoque)
+          </button>
+        </div>
       )}
 
       {erro && <Alerta ok={false}>{erro}</Alerta>}
@@ -1105,7 +1269,7 @@ function InfoLinha({ icone, children }) {
   );
 }
 
-function DetalheCotacao({ c, token, onAtualizada }) {
+function DetalheCotacao({ c, token, onAtualizada, concluirAoAbrir }) {
   const [baixando, setBaixando] = useState(null);
   const [erroAnexo, setErroAnexo] = useState(null);
   const telefoneDigitos = (c.telefone || "").replace(/\D/g, "");
@@ -1128,7 +1292,7 @@ function DetalheCotacao({ c, token, onAtualizada }) {
 
   return (
     <div className="border-t border-border-subtle bg-surface-slate/40 p-4 sm:p-6 space-y-5">
-      <DecisaoCotacao c={c} token={token} onAtualizada={onAtualizada} />
+      <DecisaoCotacao c={c} token={token} onAtualizada={onAtualizada} concluirAoAbrir={concluirAoAbrir} />
       <div className="grid md:grid-cols-3 gap-3">
         <Painel titulo="Cliente" icone="person">
           <InfoLinha icone="badge">{c.nome}</InfoLinha>
@@ -1217,16 +1381,475 @@ function DetalheCotacao({ c, token, onAtualizada }) {
   );
 }
 
+// ---------------------------------------------------------------------------------------------
+// Visualizações das cotações: lista, tabela e kanban
+// ---------------------------------------------------------------------------------------------
+
+const VISOES = [
+  ["lista", "Lista", "view_agenda"],
+  ["tabela", "Tabela", "table_rows"],
+  ["kanban", "Kanban", "view_kanban"],
+];
+const CHAVE_VISAO = "admin-cotacoes-visao";
+const margemDe = (c) => (c.valor_estimado != null && c.custo_estimado != null ? c.valor_estimado - c.custo_estimado : null);
+const nomeCanal = (c) => (c === "whatsapp" ? "WhatsApp" : c === "email" ? "E-mail" : c);
+
+function SeletorVisao({ visao, setVisao }) {
+  return (
+    <div role="radiogroup" aria-label="Visualização" className="inline-flex rounded-xl border border-border-subtle bg-surface-card p-1 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+      {VISOES.map(([id, rotulo, icone]) => {
+        const ativo = visao === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            role="radio"
+            aria-checked={ativo}
+            onClick={() => setVisao(id)}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
+              ativo ? "bg-primary text-white shadow-sm" : "text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
+            }`}
+          >
+            <Icone nome={icone} className="text-[18px]" />
+            {rotulo}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Lista: cartões que expandem o detalhe no lugar. */
+function VisaoLista({ lista, token, onAtualizada }) {
+  const [aberta, setAberta] = useState(null);
+  return (
+    <div className="space-y-3">
+      {lista.map((c) => {
+        const margem = margemDe(c);
+        const estaAberta = aberta === c.id;
+        return (
+          <section
+            key={c.id}
+            className={`overflow-hidden rounded-2xl border bg-surface-card transition-all ${
+              estaAberta
+                ? "border-secondary/40 shadow-[0_12px_32px_-16px_rgba(0,50,30,0.35)] ring-1 ring-secondary/20"
+                : "border-border-subtle shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-border-precision hover:shadow-md"
+            }`}
+          >
+            <button
+              type="button"
+              aria-expanded={estaAberta}
+              className="w-full p-4 sm:px-5 flex flex-wrap lg:flex-nowrap items-center gap-4 text-left"
+              onClick={() => setAberta(estaAberta ? null : c.id)}
+            >
+              <span className="hidden sm:grid place-items-center w-11 h-11 shrink-0 rounded-xl bg-gradient-to-br from-primary to-primary-container font-headline-sm text-sm font-bold text-white">
+                {iniciais(c.empresa)}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-label-code text-xs font-bold tracking-wide text-secondary">{c.protocolo}</span>
+                  <SeloStatus status={c.status} />
+                  <Selo tom={tomUrgencia(c.urgencia)} icone={tomUrgencia(c.urgencia) === "neutro" ? null : "schedule"}>
+                    {c.urgencia}
+                  </Selo>
+                  {c.valor_estimado == null && (
+                    <Selo tom="ambar" icone="engineering">
+                      Análise técnica
+                    </Selo>
+                  )}
+                </div>
+                <p className="mt-0.5 truncate font-headline-sm text-base font-bold text-on-surface">{c.empresa}</p>
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-on-surface-variant">
+                  <span className="inline-flex items-center gap-1">
+                    <Icone nome="calendar_today" className="text-[14px]" />
+                    {dataBr(c.criado_em)}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Icone nome="deployed_code" className="text-[14px]" />
+                    {c.itens.length} {c.itens.length === 1 ? "item" : "itens"}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Icone nome={c.canal === "whatsapp" ? "chat" : "mail"} className="text-[14px]" />
+                    {c.canal === "whatsapp" ? "WhatsApp" : c.canal === "email" ? "E-mail" : c.canal}
+                  </span>
+                  {c.anexos?.length > 0 && (
+                    <span className="inline-flex items-center gap-1">
+                      <Icone nome="attach_file" className="text-[14px]" />
+                      {c.anexos.length}
+                    </span>
+                  )}
+                </p>
+              </div>
+              <div className="w-full lg:w-auto grid grid-cols-3 gap-3 lg:gap-6 border-t lg:border-t-0 border-border-subtle pt-3 lg:pt-0 text-left lg:text-right">
+                <div>
+                  <span className={`block ${rotuloCampo} !text-[10px]`}>Preço</span>
+                  <strong className="font-label-code text-sm sm:text-base text-on-surface tabular-nums">{brl(c.valor_estimado)}</strong>
+                </div>
+                <div>
+                  <span className={`block ${rotuloCampo} !text-[10px]`}>Custo</span>
+                  <span className="font-label-code text-sm sm:text-base text-on-surface-variant tabular-nums">{brl(c.custo_estimado)}</span>
+                </div>
+                <div>
+                  <span className={`block ${rotuloCampo} !text-[10px]`}>Margem</span>
+                  <strong className="font-label-code text-sm sm:text-base text-secondary tabular-nums">{brl(margem)}</strong>
+                  {margem != null && c.valor_estimado > 0 && (
+                    <span className="block text-[11px] text-on-surface-variant">{pct(margem / c.valor_estimado)}</span>
+                  )}
+                </div>
+              </div>
+              <Icone
+                nome="expand_more"
+                className={`hidden lg:block text-[24px] text-on-surface-variant transition-transform duration-300 ${estaAberta ? "rotate-180" : ""}`}
+              />
+            </button>
+            {estaAberta && <DetalheCotacao c={c} token={token} onAtualizada={onAtualizada} />}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Cabeçalhos da tabela; `ordem` = chave de ORDENS que o clique aplica (null = não ordena). */
+const COLUNAS_TABELA = [
+  ["Protocolo", null, ""],
+  ["Empresa", null, ""],
+  ["Situação", null, ""],
+  ["Urgência", null, ""],
+  ["Data", "recentes", ""],
+  ["Itens", null, "text-right"],
+  ["Preço", "valor", "text-right"],
+  ["Custo", null, "text-right"],
+  ["Margem", "margem", "text-right"],
+];
+
+/** Tabela compacta; clicar na linha abre o detalhe no painel lateral. */
+function VisaoTabela({ lista, ordem, setOrdem, onAbrir }) {
+  const alternarData = () => setOrdem(ordem === "recentes" ? "antigas" : "recentes");
+  return (
+    <div className="overflow-x-auto rounded-2xl border border-border-subtle bg-surface-card shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+      <table className="w-full min-w-[900px] text-sm">
+        <thead className="sticky top-0 bg-surface-slate">
+          <tr className="text-left">
+            {COLUNAS_TABELA.map(([rotulo, chave, alinhar]) => {
+              const ativa = chave && (ordem === chave || (chave === "recentes" && ordem === "antigas"));
+              return (
+                <th key={rotulo} className={`px-3 py-2.5 ${rotuloCampo} whitespace-nowrap ${alinhar}`} aria-sort={ativa ? "descending" : undefined}>
+                  {chave ? (
+                    <button
+                      type="button"
+                      className={`inline-flex items-center gap-0.5 uppercase tracking-wider font-semibold hover:text-on-surface ${ativa ? "text-on-surface" : ""}`}
+                      onClick={() => (chave === "recentes" ? alternarData() : setOrdem(chave))}
+                    >
+                      {rotulo}
+                      <Icone
+                        nome={ativa ? (ordem === "antigas" ? "arrow_upward" : "arrow_downward") : "unfold_more"}
+                        className="text-[14px]"
+                      />
+                    </button>
+                  ) : (
+                    rotulo
+                  )}
+                </th>
+              );
+            })}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border-subtle">
+          {lista.map((c) => {
+            const margem = margemDe(c);
+            return (
+              <tr key={c.id} className="cursor-pointer hover:bg-secondary/5 transition-colors" onClick={() => onAbrir(c)}>
+                <td className="px-3 py-2.5 whitespace-nowrap">
+                  <button
+                    type="button"
+                    className="font-label-code text-xs font-bold tracking-wide text-secondary hover:underline"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onAbrir(c);
+                    }}
+                  >
+                    {c.protocolo}
+                  </button>
+                </td>
+                <td className="px-3 py-2.5 max-w-[16rem]">
+                  <p className="truncate font-semibold text-on-surface">{c.empresa}</p>
+                  <p className="truncate text-xs text-on-surface-variant">
+                    {c.nome} · {nomeCanal(c.canal)}
+                  </p>
+                </td>
+                <td className="px-3 py-2.5">
+                  <SeloStatus status={c.status} />
+                </td>
+                <td className="px-3 py-2.5">
+                  <Selo tom={tomUrgencia(c.urgencia)}>{c.urgencia}</Selo>
+                </td>
+                <td className="px-3 py-2.5 whitespace-nowrap font-label-code text-xs text-on-surface-variant">{dataBr(c.criado_em)}</td>
+                <td className="px-3 py-2.5 text-right font-label-code tabular-nums">{c.itens.length}</td>
+                <td className="px-3 py-2.5 text-right font-label-code font-bold tabular-nums whitespace-nowrap">
+                  {c.valor_estimado == null ? <Selo tom="ambar">Análise</Selo> : brl(c.valor_estimado)}
+                </td>
+                <td className="px-3 py-2.5 text-right font-label-code tabular-nums text-on-surface-variant whitespace-nowrap">{brl(c.custo_estimado)}</td>
+                <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                  <span className="font-label-code font-bold tabular-nums text-secondary">{brl(margem)}</span>
+                  {margem != null && c.valor_estimado > 0 && (
+                    <span className="block text-[11px] text-on-surface-variant">{pct(margem / c.valor_estimado)}</span>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const FUNDO_COLUNA = {
+  recebida: "border-t-on-surface-variant/40",
+  aceita: "border-t-secondary",
+  concluida: "border-t-sky-500",
+  recusada: "border-t-urgent-red",
+};
+
+/**
+ * Kanban por situação. Arrastar um cartão para outra coluna muda o status (só as transições
+ * permitidas); soltar em "Concluído" abre o detalhe para escolher as buchas a baixar.
+ */
+function VisaoKanban({ lista, token, onAtualizada, onAbrir }) {
+  const [arrastando, setArrastando] = useState(null);
+  const [sobre, setSobre] = useState(null);
+  const [movendo, setMovendo] = useState(null);
+  const [erro, setErro] = useState(null);
+
+  const colunas = useMemo(
+    () => ORDEM_STATUS.map((st) => ({ st, cards: lista.filter((c) => (c.status || "recebida") === st) })),
+    [lista],
+  );
+
+  async function mover(c, para) {
+    setSobre(null);
+    setArrastando(null);
+    if ((c.status || "recebida") === para || !podeMover(c.status, para)) return;
+    if (para === "concluida") return onAbrir(c, true);
+    const pergunta = confirmacaoStatus(c, para);
+    if (pergunta && !window.confirm(pergunta)) return;
+    setMovendo(c.id);
+    setErro(null);
+    try {
+      onAtualizada(await adminApi.decidirCotacao(token, c.id, para));
+    } catch (err) {
+      setErro(`${c.protocolo}: ${err.message}`);
+    } finally {
+      setMovendo(null);
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      {erro && <Alerta ok={false}>{erro}</Alerta>}
+      <p className="text-xs text-on-surface-variant">
+        <Icone nome="drag_indicator" className="text-[14px] align-[-2px]" /> Arraste os cartões entre as colunas para mudar a situação. Concluir
+        abre a escolha das buchas a baixar do estoque.
+      </p>
+      <div className="grid grid-flow-col auto-cols-[minmax(240px,1fr)] gap-3 overflow-x-auto pb-2">
+        {colunas.map(({ st, cards }) => {
+          const info = STATUS[st];
+          const valor = cards.reduce((s, c) => s + (c.valor_estimado ?? 0), 0);
+          const destino = arrastando && podeMover(arrastando.status, st);
+          const bloqueado = arrastando && !destino && (arrastando.status || "recebida") !== st;
+          return (
+            <section
+              key={st}
+              aria-label={info.rotulo}
+              onDragOver={(e) => {
+                if (!destino) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+                setSobre(st);
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget)) setSobre((s) => (s === st ? null : s));
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (arrastando && destino) mover(arrastando, st);
+              }}
+              className={`flex min-h-[320px] flex-col rounded-2xl border border-t-4 ${FUNDO_COLUNA[st]} bg-surface-slate/50 transition ${
+                sobre === st ? "border-secondary/60 bg-secondary/10 ring-2 ring-secondary/30" : destino ? "border-secondary/30 border-dashed" : "border-border-subtle"
+              } ${bloqueado ? "opacity-50" : ""}`}
+            >
+              <header className="flex items-center gap-2 px-3 pt-3 pb-2">
+                <SeloStatus status={st} />
+                <span className="font-label-code text-xs font-bold text-on-surface-variant">{cards.length}</span>
+                <span className="ml-auto font-label-code text-xs font-bold tabular-nums text-on-surface">{brl(valor)}</span>
+              </header>
+              <div className="flex-1 space-y-2 px-2 pb-2">
+                {cards.length === 0 && (
+                  <p className="rounded-xl border border-dashed border-border-subtle px-3 py-6 text-center text-xs text-on-surface-variant">
+                    {destino ? "Solte aqui" : "Nenhuma cotação"}
+                  </p>
+                )}
+                {cards.map((c) => (
+                  <CartaoKanban
+                    key={c.id}
+                    c={c}
+                    movendo={movendo === c.id}
+                    arrastando={arrastando?.id === c.id}
+                    onAbrir={() => onAbrir(c)}
+                    onDragStart={() => {
+                      setErro(null);
+                      setArrastando(c);
+                    }}
+                    onDragEnd={() => {
+                      setArrastando(null);
+                      setSobre(null);
+                    }}
+                    onMover={(para) => mover(c, para)}
+                  />
+                ))}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function CartaoKanban({ c, movendo, arrastando, onAbrir, onDragStart, onDragEnd, onMover }) {
+  const margem = margemDe(c);
+  const destinos = TRANSICOES[c.status || "recebida"] || [];
+  return (
+    <article
+      draggable={!movendo}
+      onDragStart={(e) => {
+        e.dataTransfer.effectAllowed = "move";
+        e.dataTransfer.setData("text/plain", String(c.id));
+        onDragStart();
+      }}
+      onDragEnd={onDragEnd}
+      className={`group rounded-xl border border-border-subtle bg-surface-card p-3 shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition hover:border-border-precision hover:shadow-md ${
+        arrastando ? "opacity-40" : ""
+      } ${movendo ? "animate-pulse" : "cursor-grab active:cursor-grabbing"}`}
+    >
+      <button type="button" className="block w-full text-left" onClick={onAbrir}>
+        <div className="flex items-center gap-2">
+          <span className="font-label-code text-[11px] font-bold tracking-wide text-secondary">{c.protocolo}</span>
+          {tomUrgencia(c.urgencia) !== "neutro" && (
+            <Selo tom={tomUrgencia(c.urgencia)} icone="schedule">
+              {c.urgencia}
+            </Selo>
+          )}
+        </div>
+        <p className="mt-1 truncate font-semibold text-on-surface">{c.empresa}</p>
+        <p className="truncate text-xs text-on-surface-variant">{c.nome}</p>
+        <div className="mt-2 flex items-end justify-between gap-2">
+          <span className="flex items-center gap-2 text-[11px] text-on-surface-variant">
+            <span className="inline-flex items-center gap-0.5">
+              <Icone nome="calendar_today" className="text-[13px]" />
+              {dataBr(c.criado_em).split(" ")[0]}
+            </span>
+            <span className="inline-flex items-center gap-0.5">
+              <Icone nome="deployed_code" className="text-[13px]" />
+              {c.itens.length}
+            </span>
+          </span>
+          <span className="text-right">
+            {c.valor_estimado == null ? (
+              <Selo tom="ambar" icone="engineering">
+                Análise
+              </Selo>
+            ) : (
+              <>
+                <strong className="block font-label-code text-sm tabular-nums text-on-surface">{brl(c.valor_estimado)}</strong>
+                {margem != null && c.valor_estimado > 0 && (
+                  <span className="font-label-code text-[11px] text-secondary">{pct(margem / c.valor_estimado)} margem</span>
+                )}
+              </>
+            )}
+          </span>
+        </div>
+      </button>
+      {/* Alternativa ao arrastar (teclado / toque) */}
+      <label className="mt-2 flex items-center gap-1 border-t border-border-subtle pt-2 text-[11px] text-on-surface-variant">
+        <Icone nome="swap_horiz" className="text-[14px]" />
+        <span className="sr-only">Mover {c.protocolo} para</span>
+        <select
+          className="flex-1 cursor-pointer rounded-md border-0 bg-transparent py-0.5 pl-1 pr-6 text-[11px] font-semibold text-on-surface-variant focus:ring-1 focus:ring-secondary"
+          value=""
+          disabled={movendo}
+          onChange={(e) => e.target.value && onMover(e.target.value)}
+        >
+          <option value="">Mover para…</option>
+          {destinos.map((d) => (
+            <option key={d} value={d}>
+              {STATUS[d].rotulo}
+            </option>
+          ))}
+        </select>
+      </label>
+    </article>
+  );
+}
+
+/** Painel lateral com o detalhe da cotação (usado pela tabela e pelo kanban). */
+function GavetaCotacao({ c, token, onAtualizada, concluir, onFechar }) {
+  useEffect(() => {
+    const fechar = (e) => e.key === "Escape" && onFechar();
+    window.addEventListener("keydown", fechar);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", fechar);
+      document.body.style.overflow = overflow;
+    };
+  }, [onFechar]);
+
+  // Portal: ancestrais com transform (animações de entrada) prenderiam o position: fixed.
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={`Cotação ${c.protocolo}`}>
+      <button type="button" aria-label="Fechar" className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onFechar} />
+      <div className="relative flex h-full w-full max-w-4xl flex-col bg-surface shadow-2xl">
+        <header className="flex items-center gap-3 border-b border-border-subtle bg-surface-card px-4 py-3 sm:px-6">
+          <span className="font-label-code text-xs font-bold tracking-wide text-secondary">{c.protocolo}</span>
+          <SeloStatus status={c.status} />
+          <h2 className="min-w-0 flex-1 truncate font-headline-sm text-base font-bold text-on-surface">{c.empresa}</h2>
+          <strong className="hidden sm:block font-label-code text-sm tabular-nums text-on-surface">{brl(c.valor_estimado)}</strong>
+          <button type="button" className={`${botaoSecundario} px-2.5`} onClick={onFechar} autoFocus>
+            <Icone nome="close" className="text-[18px]" />
+            <span className="sr-only">Fechar</span>
+          </button>
+        </header>
+        <div className="flex-1 overflow-y-auto">
+          <DetalheCotacao c={c} token={token} onAtualizada={onAtualizada} concluirAoAbrir={concluir} />
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 function AbaCotacoes({ token }) {
   const [cotacoes, setCotacoes] = useState(null);
   const [erro, setErro] = useState(null);
-  const [aberta, setAberta] = useState(null);
   const [busca, setBusca] = useState("");
   const [urgencia, setUrgencia] = useState("todas");
   const [canal, setCanal] = useState("todos");
   const [situacao, setSituacao] = useState("todas");
   const [ordem, setOrdem] = useState("recentes");
   const [recarregando, setRecarregando] = useState(false);
+  const [visao, setVisaoEstado] = useState(() => {
+    const salva = localStorage.getItem(CHAVE_VISAO);
+    return VISOES.some(([id]) => id === salva) ? salva : "lista";
+  });
+  const setVisao = (v) => {
+    setVisaoEstado(v);
+    localStorage.setItem(CHAVE_VISAO, v);
+  };
+  /** Cotação aberta no painel lateral (tabela/kanban); concluir = abrir já na escolha das buchas. */
+  const [gaveta, setGaveta] = useState(null);
+  const fecharGaveta = useCallback(() => setGaveta(null), []);
 
   const carregar = useCallback(() => {
     setRecarregando(true);
@@ -1249,7 +1872,6 @@ function AbaCotacoes({ token }) {
   const lista = useMemo(() => {
     if (!cotacoes) return [];
     const termo = busca.trim().toLowerCase();
-    const margemDe = (c) => (c.valor_estimado != null && c.custo_estimado != null ? c.valor_estimado - c.custo_estimado : -Infinity);
     const filtradas = cotacoes.filter(
       (c) =>
         (urgencia === "todas" || c.urgencia === urgencia) &&
@@ -1261,7 +1883,7 @@ function AbaCotacoes({ token }) {
       recentes: (a, b) => b.id - a.id,
       antigas: (a, b) => a.id - b.id,
       valor: (a, b) => (b.valor_estimado ?? -Infinity) - (a.valor_estimado ?? -Infinity),
-      margem: (a, b) => margemDe(b) - margemDe(a),
+      margem: (a, b) => (margemDe(b) ?? -Infinity) - (margemDe(a) ?? -Infinity),
     };
     return [...filtradas].sort(ordenadores[ordem]);
   }, [cotacoes, busca, urgencia, canal, situacao, ordem]);
@@ -1277,6 +1899,7 @@ function AbaCotacoes({ token }) {
       margemPct: valor ? (valor - custo) / valor : null,
       analise: lista.length - calculadas.length,
       aceitas: lista.filter((c) => c.status === "aceita").length,
+      concluidas: lista.filter((c) => c.status === "concluida").length,
       recusadas: lista.filter((c) => c.status === "recusada").length,
       ticket: calculadas.length ? valor / calculadas.length : null,
     };
@@ -1294,7 +1917,7 @@ function AbaCotacoes({ token }) {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Kpi destaque rotulo="Valor estimado" valor={brl(resumo.valor)} icone="payments" detalhe={`Ticket médio ${brl(resumo.ticket)}`} />
         <Kpi rotulo="Margem bruta" valor={brl(resumo.margem)} icone="trending_up" detalhe={`${pct(resumo.margemPct)} sobre o valor`} />
-        <Kpi rotulo="Cotações" valor={fmt(resumo.total, 0)} icone="request_quote" detalhe={`${resumo.aceitas} aceitas · ${resumo.recusadas} recusadas${filtrando ? ` · de ${cotacoes.length}` : ""}`} />
+        <Kpi rotulo="Cotações" valor={fmt(resumo.total, 0)} icone="request_quote" detalhe={`${resumo.aceitas} aceitas · ${resumo.concluidas} concluídas · ${resumo.recusadas} recusadas${filtrando ? ` · de ${cotacoes.length}` : ""}`} />
         <Kpi rotulo="Sob análise" valor={fmt(resumo.analise, 0)} icone="engineering" detalhe="sem preço automático" />
       </div>
 
@@ -1346,95 +1969,42 @@ function AbaCotacoes({ token }) {
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-on-surface-variant">
+          <strong className="text-on-surface">{lista.length}</strong> {lista.length === 1 ? "cotação" : "cotações"}
+          {filtrando && ` de ${cotacoes.length}`}
+        </p>
+        <SeletorVisao visao={visao} setVisao={setVisao} />
+      </div>
+
       {erro && <Alerta ok={false}>{erro}</Alerta>}
 
       {lista.length === 0 ? (
         <Vazio icone="filter_alt_off" titulo="Nenhuma cotação encontrada" texto="Ajuste a busca ou os filtros." />
       ) : (
-        <div className="space-y-3">
-          {lista.map((c) => {
-            const margem = c.valor_estimado != null && c.custo_estimado != null ? c.valor_estimado - c.custo_estimado : null;
-            const estaAberta = aberta === c.id;
-            return (
-              <section
-                key={c.id}
-                className={`overflow-hidden rounded-2xl border bg-surface-card transition-all ${
-                  estaAberta
-                    ? "border-secondary/40 shadow-[0_12px_32px_-16px_rgba(0,50,30,0.35)] ring-1 ring-secondary/20"
-                    : "border-border-subtle shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-border-precision hover:shadow-md"
-                }`}
-              >
-                <button
-                  type="button"
-                  aria-expanded={estaAberta}
-                  className="w-full p-4 sm:px-5 flex flex-wrap lg:flex-nowrap items-center gap-4 text-left"
-                  onClick={() => setAberta(estaAberta ? null : c.id)}
-                >
-                  <span className="hidden sm:grid place-items-center w-11 h-11 shrink-0 rounded-xl bg-gradient-to-br from-primary to-primary-container font-headline-sm text-sm font-bold text-white">
-                    {iniciais(c.empresa)}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-label-code text-xs font-bold tracking-wide text-secondary">{c.protocolo}</span>
-                      <SeloStatus status={c.status} />
-                      <Selo tom={tomUrgencia(c.urgencia)} icone={tomUrgencia(c.urgencia) === "neutro" ? null : "schedule"}>
-                        {c.urgencia}
-                      </Selo>
-                      {c.valor_estimado == null && (
-                        <Selo tom="ambar" icone="engineering">
-                          Análise técnica
-                        </Selo>
-                      )}
-                    </div>
-                    <p className="mt-0.5 truncate font-headline-sm text-base font-bold text-on-surface">{c.empresa}</p>
-                    <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-on-surface-variant">
-                      <span className="inline-flex items-center gap-1">
-                        <Icone nome="calendar_today" className="text-[14px]" />
-                        {dataBr(c.criado_em)}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Icone nome="deployed_code" className="text-[14px]" />
-                        {c.itens.length} {c.itens.length === 1 ? "item" : "itens"}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Icone nome={c.canal === "whatsapp" ? "chat" : "mail"} className="text-[14px]" />
-                        {c.canal === "whatsapp" ? "WhatsApp" : c.canal === "email" ? "E-mail" : c.canal}
-                      </span>
-                      {c.anexos?.length > 0 && (
-                        <span className="inline-flex items-center gap-1">
-                          <Icone nome="attach_file" className="text-[14px]" />
-                          {c.anexos.length}
-                        </span>
-                      )}
-                    </p>
-                  </div>
-                  <div className="w-full lg:w-auto grid grid-cols-3 gap-3 lg:gap-6 border-t lg:border-t-0 border-border-subtle pt-3 lg:pt-0 text-left lg:text-right">
-                    <div>
-                      <span className={`block ${rotuloCampo} !text-[10px]`}>Preço</span>
-                      <strong className="font-label-code text-sm sm:text-base text-on-surface tabular-nums">{brl(c.valor_estimado)}</strong>
-                    </div>
-                    <div>
-                      <span className={`block ${rotuloCampo} !text-[10px]`}>Custo</span>
-                      <span className="font-label-code text-sm sm:text-base text-on-surface-variant tabular-nums">{brl(c.custo_estimado)}</span>
-                    </div>
-                    <div>
-                      <span className={`block ${rotuloCampo} !text-[10px]`}>Margem</span>
-                      <strong className="font-label-code text-sm sm:text-base text-secondary tabular-nums">{brl(margem)}</strong>
-                      {margem != null && c.valor_estimado > 0 && (
-                        <span className="block text-[11px] text-on-surface-variant">{pct(margem / c.valor_estimado)}</span>
-                      )}
-                    </div>
-                  </div>
-                  <Icone
-                    nome="expand_more"
-                    className={`hidden lg:block text-[24px] text-on-surface-variant transition-transform duration-300 ${estaAberta ? "rotate-180" : ""}`}
-                  />
-                </button>
-                {estaAberta && <DetalheCotacao c={c} token={token} onAtualizada={atualizarCotacao} />}
-              </section>
-            );
-          })}
-        </div>
+        <>
+          {visao === "lista" && <VisaoLista lista={lista} token={token} onAtualizada={atualizarCotacao} />}
+          {visao === "tabela" && <VisaoTabela lista={lista} ordem={ordem} setOrdem={setOrdem} onAbrir={(c) => setGaveta({ id: c.id })} />}
+          {visao === "kanban" && (
+            <VisaoKanban
+              lista={lista}
+              token={token}
+              onAtualizada={atualizarCotacao}
+              onAbrir={(c, concluir) => setGaveta({ id: c.id, concluir: !!concluir })}
+            />
+          )}
+        </>
+      )}
+
+      {gaveta && cotacoes.some((c) => c.id === gaveta.id) && (
+        <GavetaCotacao
+          key={gaveta.id}
+          c={cotacoes.find((c) => c.id === gaveta.id)}
+          token={token}
+          onAtualizada={atualizarCotacao}
+          concluir={gaveta.concluir}
+          onFechar={fecharGaveta}
+        />
       )}
     </div>
   );

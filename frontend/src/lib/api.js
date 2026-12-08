@@ -50,8 +50,11 @@ export const adminApi = {
   atualizarBucha: (token, id, bucha) => request(`/calculo/buchas/${id}`, json("PUT", bucha, token)),
   excluirBucha: (token, id) => request(`/calculo/buchas/${id}`, json("DELETE", undefined, token)),
   cotacoes: (token) => request("/cotacoes", auth(token)),
-  /** Aceita, recusa ou reabre (status "recebida") um orçamento; devolve a cotação atualizada. */
-  decidirCotacao: (token, id, status, motivo) => request(`/cotacoes/${id}/status`, json("PATCH", { status, motivo }, token)),
+  /**
+   * Aceita, recusa, conclui ou reabre (status "recebida") um orçamento; devolve a cotação atualizada.
+   * Para "concluida", `buchas` = [{ itemId, buchaId | null }]: a conclusão baixa essas buchas do estoque.
+   */
+  decidirCotacao: (token, id, status, motivo, buchas) => request(`/cotacoes/${id}/status`, json("PATCH", { status, motivo, buchas }, token)),
   /** Baixa um anexo (rota protegida: precisa do token no cabeçalho, então não serve um <a href>). */
   baixarAnexo: async (token, id) => {
     const res = await fetch(`/api/anexos/${id}`, auth(token));
