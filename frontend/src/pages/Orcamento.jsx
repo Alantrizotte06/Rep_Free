@@ -33,6 +33,19 @@ const STATUS_BADGE_ENVIADO =
 const ITEM_VAZIO = { din: "", dout: "", h: "", mat: "Técnico Avaliar / Não sei o material", qty: "" };
 
 const pad2 = (n) => String(n).padStart(2, "0");
+const numeroMedida = (v) => {
+  const n = parseFloat(String(v ?? "").replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+};
+/** Mensagem de erro quando o Ø interno não é menor que o Ø externo (ou null se as medidas estão coerentes). */
+function erroDiametros(din, dout) {
+  const d = numeroMedida(din);
+  const D = numeroMedida(dout);
+  if (d === null || D === null || d < D) return null;
+  return d === D
+    ? "O Ø interno não pode ser igual ao Ø externo. Confira as medidas e preencha novamente."
+    : "O Ø interno (d) está maior que o Ø externo (D). Confira as medidas e preencha novamente.";
+}
 const brl = (v) => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 /** Texto do preço estimado de um item (ou aviso de análise técnica). */
 const textoPreco = (est) => (est?.status === "calculado" ? `${brl(est.precoTotal)} (${brl(est.precoUnitario)}/un)` : "sob análise técnica");
@@ -467,6 +480,7 @@ export default function Orcamento() {
   const [enviando, setEnviando] = useState(false);
   const [modalAberto, setModalAberto] = useState(false);
   const [zoom, setZoom] = useState(1);
+  const [erroMedida, setErroMedida] = useState(null);
 
   const fileRef = useRef(null);
   const sheetRef = useRef(null);
@@ -477,7 +491,10 @@ export default function Orcamento() {
   const editandoIndex = itens.findIndex((i) => i.id === editandoId);
   const numeroItemAtual = editandoIndex >= 0 ? editandoIndex + 1 : itens.length + 1;
 
-  const setItemField = (k, v) => setItemForm((f) => ({ ...f, [k]: v }));
+  const setItemField = (k, v) => {
+    if (k === "din" || k === "dout") setErroMedida(null);
+    setItemForm((f) => ({ ...f, [k]: v }));
+  };
   const setGeralField = (k, v) => setGeral((g) => ({ ...g, [k]: v }));
   const setClienteField = (k, v) => setCliente((c) => ({ ...c, [k]: v }));
   const perfilVisivel = (cat) => filtroPerfil === "all" || cat === filtroPerfil || cat === "all";
@@ -534,10 +551,20 @@ export default function Orcamento() {
 
   function startNewItem() {
     setEditandoId(null);
+    setErroMedida(null);
     setItemForm((f) => ({ ...f, din: "", dout: "", h: "", qty: "5" }));
   }
 
   function handleAddItem() {
+    const erro = erroDiametros(itemForm.din, itemForm.dout);
+    if (erro) {
+      setErroMedida(erro);
+      const campo = document.getElementById("item-din");
+      campo?.scrollIntoView({ behavior: "smooth", block: "center" });
+      campo?.focus({ preventScroll: true });
+      campo?.select();
+      return;
+    }
     const dados = {
       profile: perfil.name,
       description: perfil.desc,
@@ -565,6 +592,7 @@ export default function Orcamento() {
     const item = itens.find((i) => i.id === id);
     if (!item) return;
     setEditandoId(id);
+    setErroMedida(null);
     setItemForm({
       din: item.din,
       dout: item.dout,
@@ -579,6 +607,15 @@ export default function Orcamento() {
   function validarCotacao() {
     if (itens.length === 0) {
       alert("Por favor, adicione pelo menos um item à sua cotação.");
+      return false;
+    }
+    const invalido = itens.findIndex((it) => erroDiametros(it.din, it.dout));
+    if (invalido >= 0) {
+      alert(
+        `O item #${pad2(invalido + 1)} está com o Ø interno maior ou igual ao Ø externo. Corrija as medidas desse item antes de enviar a cotação.`,
+      );
+      editItem(itens[invalido].id);
+      setErroMedida(erroDiametros(itens[invalido].din, itens[invalido].dout));
       return false;
     }
     const { empresa, nome, email, telefone } = cliente;
@@ -1437,8 +1474,10 @@ export default function Orcamento() {
                           </label>
                           {" "}
                           <input
-                            className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle font-label-code text-body-sm text-on-surface focus:bg-surface-card focus:border-primary-container focus:outline-none"
+                            className={`w-full h-10 px-3 bg-surface-slate rounded border font-label-code text-body-sm text-on-surface focus:bg-surface-card focus:outline-none ${erroMedida ? "border-urgent-red focus:border-urgent-red" : "border-border-subtle focus:border-primary-container"}`}
                             id="item-din"
+                            aria-invalid={!!erroMedida}
+                            aria-describedby={erroMedida ? "erro-medida" : undefined}
                             value={itemForm.din}
                             onChange={(e) => setItemField("din", e.target.value)}
                             placeholder="Ex: 50,00"
@@ -1459,8 +1498,10 @@ export default function Orcamento() {
                           </label>
                           {" "}
                           <input
-                            className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle font-label-code text-body-sm text-on-surface focus:bg-surface-card focus:border-primary-container focus:outline-none"
+                            className={`w-full h-10 px-3 bg-surface-slate rounded border font-label-code text-body-sm text-on-surface focus:bg-surface-card focus:outline-none ${erroMedida ? "border-urgent-red focus:border-urgent-red" : "border-border-subtle focus:border-primary-container"}`}
                             id="item-dout"
+                            aria-invalid={!!erroMedida}
+                            aria-describedby={erroMedida ? "erro-medida" : undefined}
                             value={itemForm.dout}
                             onChange={(e) => setItemField("dout", e.target.value)}
                             placeholder="Ex: 65,00"
@@ -1490,6 +1531,16 @@ export default function Orcamento() {
                            />
                         </div>
                       </div>
+                      {erroMedida && (
+                        <p
+                          className="mt-2 flex items-center gap-1.5 text-[12px] font-semibold text-urgent-red"
+                          id="erro-medida"
+                          role="alert"
+                        >
+                          <span className="material-symbols-outlined text-[16px]">error</span>
+                          {erroMedida}
+                        </p>
+                      )}
                     </div>
                     <div
                       className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-3 border-t border-border-subtle items-end"
