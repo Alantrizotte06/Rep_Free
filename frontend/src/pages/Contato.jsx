@@ -2,6 +2,7 @@ import FooterDefault from "../components/FooterDefault";
 import { useRef, useState } from "react";
 import usePageMeta from "../hooks/usePageMeta";
 import { api } from "../lib/api";
+import { mascararTelefone, propsTelefone } from "../lib/telefone";
 
 export default function Contato() {
   usePageMeta("Vedações e Gaxetas Industriais", "bg-surface font-body-md text-on-surface antialiased");
@@ -846,7 +847,8 @@ export default function Contato() {
                           <input
                             className="w-full h-11 px-3 bg-surface-card rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:bg-surface-container-low transition-colors shadow-sm"
                             id="input-telefone"
-                            placeholder="(00) 00000-0000"
+                            {...propsTelefone}
+                            onInput={mascararTelefone}
                             required
                             type="tel"
                            />

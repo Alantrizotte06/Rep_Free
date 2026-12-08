@@ -2,6 +2,7 @@ import FooterDefault from "../components/FooterDefault";
 import { useEffect, useRef, useState } from "react";
 import usePageMeta from "../hooks/usePageMeta";
 import { api } from "../lib/api";
+import { mascararTelefone, propsTelefone } from "../lib/telefone";
 
 const FILTROS_PERFIL = [
   { filter: "all", label: "Todos" },
@@ -1650,7 +1651,8 @@ export default function Usinagem() {
                       <input
                         className="w-full h-11 px-3 bg-surface-slate rounded font-body-md text-body-md text-on-surface focus:outline-none focus:bg-surface-card transition-all shadow-inner"
                         id="client-phone"
-                        placeholder="(00) 00000-0000"
+                        {...propsTelefone}
+                        onInput={mascararTelefone}
                         required
                         type="tel"
                        />

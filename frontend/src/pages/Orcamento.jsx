@@ -2,6 +2,7 @@ import FooterOrcamento from "../components/FooterOrcamento";
 import { useCallback, useEffect, useRef, useState } from "react";
 import usePageMeta from "../hooks/usePageMeta";
 import { api } from "../lib/api";
+import { mascararTelefone, propsTelefone } from "../lib/telefone";
 
 
 // E-mail da equipe técnica que recebe as cotações (mesmo destino do HTML original).
@@ -1854,9 +1855,13 @@ export default function Orcamento() {
                           className="w-full h-10 px-3 bg-surface-slate rounded border border-border-subtle text-body-sm text-on-surface focus:bg-surface-card focus:outline-none"
                           id="cli-tel"
                                                     value={cliente.telefone}
-                          onChange={(e) => setClienteField("telefone", e.target.value)}
+                          onChange={(e) => {
+                            mascararTelefone(e);
+                            setClienteField("telefone", e.target.value);
+                          }}
                           required
                           type="tel"
+                          {...propsTelefone}
                           placeholder="Ex: (00) 00000-0000"
                          />
                       </div>

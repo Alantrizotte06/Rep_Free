@@ -179,7 +179,7 @@ function Kpi({ rotulo, valor, detalhe, icone, destaque }) {
   );
 }
 
-function Vazio({ icone, titulo, texto }) {
+function Vazio({ icone, titulo, texto, children }) {
   return (
     <div className="rounded-2xl border border-dashed border-border-precision bg-surface-card/60 px-6 py-14 text-center">
       <span className="mx-auto grid place-items-center w-14 h-14 rounded-2xl bg-surface-container-low text-on-surface-variant">
@@ -187,6 +187,7 @@ function Vazio({ icone, titulo, texto }) {
       </span>
       <p className="mt-4 font-headline-sm font-bold text-on-surface">{titulo}</p>
       {texto && <p className="mt-1 text-sm text-on-surface-variant">{texto}</p>}
+      {children && <div className="mt-5 flex justify-center">{children}</div>}
     </div>
   );
 }
@@ -211,6 +212,50 @@ function Alerta({ ok, children }) {
       <Icone nome={ok ? "check_circle" : "error"} className="text-[18px] mt-px" />
       <span>{children}</span>
     </p>
+  );
+}
+
+/** Enquanto um pop-up/painel está aberto: Esc fecha e a página de trás não rola. */
+function useSobreposicao(onFechar) {
+  useEffect(() => {
+    const fechar = (e) => e.key === "Escape" && onFechar();
+    window.addEventListener("keydown", fechar);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", fechar);
+      document.body.style.overflow = overflow;
+    };
+  }, [onFechar]);
+}
+
+/** Pop-up centralizado (no celular, sobe da parte de baixo da tela). */
+function Modal({ titulo, descricao, icone, onFechar, children }) {
+  useSobreposicao(onFechar);
+  // Portal: ancestrais com transform (animações de entrada) prenderiam o position: fixed.
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-label={titulo}>
+      <button type="button" aria-label="Fechar" tabIndex={-1} className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onFechar} />
+      <div className="relative flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl border border-border-subtle bg-surface-card shadow-2xl">
+        <header className="flex items-start gap-3 border-b border-border-subtle px-5 py-4">
+          {icone && (
+            <span className="grid place-items-center w-10 h-10 shrink-0 rounded-xl bg-secondary/10 text-secondary ring-1 ring-secondary/15">
+              <Icone nome={icone} className="text-[20px]" />
+            </span>
+          )}
+          <div className="min-w-0 flex-1">
+            <h2 className="font-headline-sm text-base font-bold text-on-surface">{titulo}</h2>
+            {descricao && <p className="text-xs text-on-surface-variant">{descricao}</p>}
+          </div>
+          <button type="button" className="grid place-items-center w-9 h-9 shrink-0 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface" onClick={onFechar}>
+            <Icone nome="close" className="text-[20px]" />
+            <span className="sr-only">Fechar</span>
+          </button>
+        </header>
+        <div className="overflow-y-auto overscroll-contain p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{children}</div>
+      </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -493,10 +538,13 @@ function AbaBuchas({ token, parametros }) {
   const [buchas, setBuchas] = useState(null);
   const [erro, setErro] = useState(null);
   const [form, setForm] = useState({ ...BUCHA_VAZIA, material: parametros.materiais[0]?.nome || "" });
-  const [editando, setEditando] = useState(null);
+  /** Pop-up de cadastro/edição: null = fechado; { id: null } = nova bucha; { id } = editando. */
+  const [modal, setModal] = useState(null);
+  const [erroModal, setErroModal] = useState(null);
   const [salvando, setSalvando] = useState(false);
   const [mensagem, setMensagem] = useState(null);
   const [filtro, setFiltro] = useState("todos");
+  const editando = modal?.id ?? null;
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
   const carregar = useCallback(() => {
@@ -510,6 +558,13 @@ function AbaBuchas({ token, parametros }) {
   }, [token]);
   useEffect(carregar, [carregar]);
 
+  // Mensagem de sucesso some sozinha.
+  useEffect(() => {
+    if (!mensagem?.ok) return;
+    const t = setTimeout(() => setMensagem(null), 4000);
+    return () => clearTimeout(t);
+  }, [mensagem]);
+
   const materiais = useMemo(
     () => [...new Set([...parametros.materiais.map((m) => m.nome), ...(buchas || []).map((b) => b.material)])],
     [parametros.materiais, buchas],
@@ -521,14 +576,15 @@ function AbaBuchas({ token, parametros }) {
     return [...g.entries()];
   }, [lista]);
 
-  function limpar() {
-    setEditando(null);
-    setForm((f) => ({ ...BUCHA_VAZIA, material: f.material }));
+  function abrirNova() {
+    // Mantém o último material usado (ou o do filtro), para cadastrar várias medidas em sequência.
+    setForm((f) => ({ ...BUCHA_VAZIA, material: filtro !== "todos" ? filtro : f.material }));
+    setErroModal(null);
+    setMensagem(null);
+    setModal({ id: null });
   }
 
   function editar(b) {
-    setEditando(b.id);
-    setMensagem(null);
     setForm({
       material: b.material,
       dInternoMm: String(b.dInternoMm),
@@ -537,21 +593,25 @@ function AbaBuchas({ token, parametros }) {
       quantidade: String(b.quantidade),
       observacao: b.observacao || "",
     });
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setErroModal(null);
+    setMensagem(null);
+    setModal({ id: b.id });
   }
+
+  const fechar = useCallback(() => setModal(null), []);
 
   async function salvar(e) {
     e.preventDefault();
     setSalvando(true);
-    setMensagem(null);
+    setErroModal(null);
     try {
       if (editando) await adminApi.atualizarBucha(token, editando, form);
       else await adminApi.criarBucha(token, form);
       setMensagem({ ok: true, texto: editando ? "Bucha atualizada." : "Bucha cadastrada." });
-      limpar();
+      setModal(null);
       carregar();
     } catch (err) {
-      setMensagem({ ok: false, texto: err.message });
+      setErroModal(err.message);
     } finally {
       setSalvando(false);
     }
@@ -561,7 +621,8 @@ function AbaBuchas({ token, parametros }) {
     if (!confirm(`Excluir a bucha Ø${fmt(b.dInternoMm)} × Ø${fmt(b.dExternoMm)} × ${fmt(b.comprimentoMm)} mm (${b.material})?`)) return;
     try {
       await adminApi.excluirBucha(token, b.id);
-      if (editando === b.id) limpar();
+      if (editando === b.id) setModal(null);
+      setMensagem({ ok: true, texto: "Bucha excluída." });
       carregar();
     } catch (err) {
       setMensagem({ ok: false, texto: err.message });
@@ -569,75 +630,39 @@ function AbaBuchas({ token, parametros }) {
   }
 
   const totalEstoque = (buchas || []).reduce((s, b) => s + b.quantidade, 0);
+  const botaoNova = (
+    <button type="button" className={`${botaoPrimario} shrink-0`} onClick={abrirNova}>
+      <Icone nome="add" className="text-[18px]" />
+      Nova bucha
+    </button>
+  );
 
   return (
     <div className="space-y-5">
-      <Card
-        titulo={editando ? "Editar bucha" : "Cadastrar bucha"}
-        descricao="Medidas do tubo de matéria-prima em mm. A compatibilidade com as peças usa o sobremetal e a largura de corte dos Parâmetros."
-        icone="donut_large"
-      >
-        <form className="grid grid-cols-2 md:grid-cols-4 gap-4 items-end" onSubmit={salvar}>
-          <label className="flex flex-col gap-1.5 col-span-2">
-            <span className="text-xs font-medium text-on-surface-variant">Material</span>
-            <input className={input} list="buchas-materiais" value={form.material} onChange={(e) => set("material", e.target.value)} required />
-            <datalist id="buchas-materiais">
-              {materiais.map((m) => (
-                <option key={m} value={m} />
-              ))}
-            </datalist>
-          </label>
-          <CampoNumero rotulo="Ø interno" unidade="mm" value={form.dInternoMm} onChange={(v) => set("dInternoMm", v)} />
-          <CampoNumero rotulo="Ø externo" unidade="mm" value={form.dExternoMm} onChange={(v) => set("dExternoMm", v)} />
-          <CampoNumero rotulo="Comprimento" unidade="mm" value={form.comprimentoMm} onChange={(v) => set("comprimentoMm", v)} />
-          <CampoNumero rotulo="Quantidade em estoque" unidade="un" value={form.quantidade} onChange={(v) => set("quantidade", v)} />
-          <label className="flex flex-col gap-1.5 col-span-2">
-            <span className="text-xs font-medium text-on-surface-variant">Observação (opcional)</span>
-            <input
-              className={input}
-              maxLength={500}
-              placeholder="Ex.: prateleira B3, lote do fornecedor…"
-              value={form.observacao}
-              onChange={(e) => set("observacao", e.target.value)}
-            />
-          </label>
-          <div className="col-span-2 md:col-span-4 flex flex-wrap items-center gap-2">
-            <button type="submit" className={botaoPrimario} disabled={salvando}>
-              <Icone nome={salvando ? "progress_activity" : editando ? "save" : "add"} className={`text-[18px] ${salvando ? "animate-spin" : ""}`} />
-              {editando ? "Salvar alterações" : "Adicionar bucha"}
-            </button>
-            {editando && (
-              <button type="button" className={botaoSecundario} onClick={limpar}>
-                Cancelar edição
-              </button>
-            )}
-            {mensagem && (
-              <div className="w-full sm:w-auto sm:ml-auto">
-                <Alerta ok={mensagem.ok}>{mensagem.texto}</Alerta>
-              </div>
-            )}
-          </div>
-        </form>
-      </Card>
-
       <Card
         titulo="Estoque de buchas"
         descricao={buchas ? `${buchas.length} medidas · ${totalEstoque} unidades` : null}
         icone="inventory"
         extra={
-          <select className={`${input} sm:w-64`} value={filtro} onChange={(e) => setFiltro(e.target.value)} aria-label="Filtrar por material">
-            <option value="todos">Todos os materiais</option>
-            {materiais.map((m) => (
-              <option key={m}>{m}</option>
-            ))}
-          </select>
+          <div className="flex w-full sm:w-auto flex-col-reverse sm:flex-row gap-2">
+            <select className={`${input} sm:w-56`} value={filtro} onChange={(e) => setFiltro(e.target.value)} aria-label="Filtrar por material">
+              <option value="todos">Todos os materiais</option>
+              {materiais.map((m) => (
+                <option key={m}>{m}</option>
+              ))}
+            </select>
+            {botaoNova}
+          </div>
         }
       >
+        {mensagem && <Alerta ok={mensagem.ok}>{mensagem.texto}</Alerta>}
         {erro && <Alerta ok={false}>{erro}</Alerta>}
         {!buchas && !erro ? (
           <Carregando texto="Carregando buchas…" />
         ) : lista.length === 0 ? (
-          <Vazio icone="donut_large" titulo="Nenhuma bucha cadastrada" texto="Cadastre as medidas dos tubos em estoque para ver a compatibilidade nos orçamentos." />
+          <Vazio icone="donut_large" titulo="Nenhuma bucha cadastrada" texto="Cadastre as medidas dos tubos em estoque para ver a compatibilidade nos orçamentos.">
+            {botaoNova}
+          </Vazio>
         ) : (
           grupos.map(([material, itens]) => (
             <div key={material} className="space-y-2">
@@ -660,10 +685,10 @@ function AbaBuchas({ token, parametros }) {
                   <tbody className="divide-y divide-border-subtle">
                     {itens.map((b) => (
                       <tr key={b.id} className={`group transition-colors ${editando === b.id ? "bg-secondary/5" : "hover:bg-surface-slate/60"}`}>
-                        <td className="px-3 py-2 font-label-code tabular-nums">{fmt(b.dInternoMm)} mm</td>
-                        <td className="px-3 py-2 font-label-code tabular-nums">{fmt(b.dExternoMm)} mm</td>
-                        <td className="px-3 py-2 font-label-code tabular-nums">{fmt(b.comprimentoMm)} mm</td>
-                        <td className="px-3 py-2 font-label-code tabular-nums text-on-surface-variant">{fmt((b.dExternoMm - b.dInternoMm) / 2)} mm</td>
+                        <td className="px-3 py-2 font-label-code tabular-nums whitespace-nowrap">{fmt(b.dInternoMm)} mm</td>
+                        <td className="px-3 py-2 font-label-code tabular-nums whitespace-nowrap">{fmt(b.dExternoMm)} mm</td>
+                        <td className="px-3 py-2 font-label-code tabular-nums whitespace-nowrap">{fmt(b.comprimentoMm)} mm</td>
+                        <td className="px-3 py-2 font-label-code tabular-nums whitespace-nowrap text-on-surface-variant">{fmt((b.dExternoMm - b.dInternoMm) / 2)} mm</td>
                         <td className="px-3 py-2">
                           <Selo tom={b.quantidade > 0 ? "verde" : "vermelho"}>{b.quantidade} un</Selo>
                         </td>
@@ -697,6 +722,62 @@ function AbaBuchas({ token, parametros }) {
           ))
         )}
       </Card>
+
+      {modal && (
+        <Modal
+          titulo={editando ? "Editar bucha" : "Cadastrar bucha"}
+          descricao="Medidas do tubo de matéria-prima em mm. A compatibilidade com as peças usa o sobremetal e a largura de corte dos Parâmetros."
+          icone="donut_large"
+          onFechar={fechar}
+        >
+          <form className="grid grid-cols-2 gap-4 items-end" onSubmit={salvar}>
+            <label className="flex flex-col gap-1.5 col-span-2">
+              <span className="text-xs font-medium text-on-surface-variant">Material</span>
+              <input
+                className={input}
+                list="buchas-materiais"
+                value={form.material}
+                onChange={(e) => set("material", e.target.value)}
+                required
+                autoFocus={!editando}
+              />
+              <datalist id="buchas-materiais">
+                {materiais.map((m) => (
+                  <option key={m} value={m} />
+                ))}
+              </datalist>
+            </label>
+            <CampoNumero rotulo="Ø interno" unidade="mm" value={form.dInternoMm} onChange={(v) => set("dInternoMm", v)} />
+            <CampoNumero rotulo="Ø externo" unidade="mm" value={form.dExternoMm} onChange={(v) => set("dExternoMm", v)} />
+            <CampoNumero rotulo="Comprimento" unidade="mm" value={form.comprimentoMm} onChange={(v) => set("comprimentoMm", v)} />
+            <CampoNumero rotulo="Quantidade em estoque" unidade="un" value={form.quantidade} onChange={(v) => set("quantidade", v)} />
+            <label className="flex flex-col gap-1.5 col-span-2">
+              <span className="text-xs font-medium text-on-surface-variant">Observação (opcional)</span>
+              <input
+                className={input}
+                maxLength={500}
+                placeholder="Ex.: prateleira B3, lote do fornecedor…"
+                value={form.observacao}
+                onChange={(e) => set("observacao", e.target.value)}
+              />
+            </label>
+            {erroModal && (
+              <div className="col-span-2">
+                <Alerta ok={false}>{erroModal}</Alerta>
+              </div>
+            )}
+            <div className="col-span-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 border-t border-border-subtle pt-4">
+              <button type="button" className={botaoSecundario} onClick={fechar} disabled={salvando}>
+                Cancelar
+              </button>
+              <button type="submit" className={botaoPrimario} disabled={salvando}>
+                <Icone nome={salvando ? "progress_activity" : editando ? "save" : "add"} className={`text-[18px] ${salvando ? "animate-spin" : ""}`} />
+                {editando ? "Salvar alterações" : "Adicionar bucha"}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 }
@@ -1824,16 +1905,7 @@ function CartaoKanban({ c, movendo, arrastando, onAbrir, onDragStart, onDragEnd,
 
 /** Painel lateral com o detalhe da cotação (usado pela tabela e pelo kanban). */
 function GavetaCotacao({ c, token, onAtualizada, concluir, onFechar }) {
-  useEffect(() => {
-    const fechar = (e) => e.key === "Escape" && onFechar();
-    window.addEventListener("keydown", fechar);
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", fechar);
-      document.body.style.overflow = overflow;
-    };
-  }, [onFechar]);
+  useSobreposicao(onFechar);
 
   // Portal: ancestrais com transform (animações de entrada) prenderiam o position: fixed.
   return createPortal(
