@@ -394,6 +394,312 @@ export function DetalheItem({ d }) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Buchas compatíveis com um item
+// ---------------------------------------------------------------------------------------------
+
+/** Buchas do estoque que atendem as medidas de um item (calculado no servidor). */
+export function BuchasCompativeis({ b }) {
+  if (!b) return null;
+  if (b.status !== "ok") {
+    return (
+      <Painel titulo="Buchas compatíveis" icone="donut_large">
+        <p className="text-sm text-on-surface-variant">{b.motivo || "Sem medidas para verificar."}</p>
+      </Painel>
+    );
+  }
+  const nec = b.necessario;
+  return (
+    <Painel titulo={`Buchas compatíveis (${b.opcoes.length})`} icone="donut_large">
+      <p className="mb-3 text-xs text-on-surface-variant">
+        Precisa de bucha com Ø interno ≤ <strong className="font-label-code text-on-surface">{fmt(nec.dInternoMaxMm)}</strong> mm, Ø externo ≥{" "}
+        <strong className="font-label-code text-on-surface">{fmt(nec.dExternoMinMm)}</strong> mm e{" "}
+        <strong className="font-label-code text-on-surface">{fmt(nec.comprimentoPorPecaMm)}</strong> mm de comprimento por peça
+        {b.material ? (
+          <>
+            {" "}
+            · material <strong className="text-on-surface">{b.material}</strong>
+          </>
+        ) : (
+          " · material não definido: todas as buchas avaliadas"
+        )}
+        .
+      </p>
+      {b.opcoes.length === 0 ? (
+        <div className="flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-800 ring-1 ring-inset ring-amber-500/25 dark:text-amber-200">
+          <Icone nome="warning" className="text-[18px] mt-px" />
+          <span>
+            Nenhuma bucha em estoque atende esta peça.
+            {b.outrosMateriais > 0 && ` ${b.outrosMateriais} de outro material serviria${b.outrosMateriais > 1 ? "m" : ""} pela medida.`}
+          </span>
+        </div>
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-border-subtle bg-surface-card">
+          <table className="w-full text-sm">
+            <thead className="bg-surface-slate">
+              <tr className="text-left">
+                {["Bucha (Øi × Øe × C)", "Material", "Sobra int./ext.", "Aproveit.", "Pçs/bucha", "Estoque", "Lote"].map((t) => (
+                  <th key={t} className={`px-3 py-2 ${rotuloCampo} whitespace-nowrap`}>
+                    {t}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border-subtle">
+              {b.opcoes.map((o, i) => (
+                <tr key={o.id} className={i === 0 && o.estoque > 0 ? "bg-secondary/5" : ""}>
+                  <td className="px-3 py-2 font-label-code tabular-nums whitespace-nowrap">
+                    {i === 0 && o.estoque > 0 && <Icone nome="star" className="mr-1 text-[14px] text-secondary align-[-2px]" />}
+                    Ø{fmt(o.dInternoMm)} × Ø{fmt(o.dExternoMm)} × {fmt(o.comprimentoMm)}
+                  </td>
+                  <td className="px-3 py-2 text-on-surface-variant">{o.material}</td>
+                  <td className="px-3 py-2 font-label-code tabular-nums whitespace-nowrap">
+                    {fmt(o.sobraInternaMm)} / {fmt(o.sobraExternaMm)} mm
+                  </td>
+                  <td className="px-3 py-2 font-label-code tabular-nums">{fmt(o.aproveitamentoPct, 0)}%</td>
+                  <td className="px-3 py-2 font-label-code tabular-nums">{o.pecasPorBucha}</td>
+                  <td className="px-3 py-2 font-label-code tabular-nums">{o.estoque}</td>
+                  <td className="px-3 py-2">
+                    {o.estoque === 0 ? (
+                      <Selo tom="vermelho">Sem estoque</Selo>
+                    ) : o.atendeLote ? (
+                      <Selo tom="verde" icone="check">
+                        {o.buchasNecessarias} bucha{o.buchasNecessarias > 1 ? "s" : ""}
+                      </Selo>
+                    ) : (
+                      <Selo tom="ambar">
+                        {o.pecasEmEstoque} de {b.quantidade} pçs
+                      </Selo>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Painel>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Aba Buchas (estoque de tubos de matéria-prima)
+// ---------------------------------------------------------------------------------------------
+
+const BUCHA_VAZIA = { material: "", dInternoMm: "", dExternoMm: "", comprimentoMm: "", quantidade: "1", observacao: "" };
+
+function AbaBuchas({ token, parametros }) {
+  const [buchas, setBuchas] = useState(null);
+  const [erro, setErro] = useState(null);
+  const [form, setForm] = useState({ ...BUCHA_VAZIA, material: parametros.materiais[0]?.nome || "" });
+  const [editando, setEditando] = useState(null);
+  const [salvando, setSalvando] = useState(false);
+  const [mensagem, setMensagem] = useState(null);
+  const [filtro, setFiltro] = useState("todos");
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  const carregar = useCallback(() => {
+    adminApi
+      .buchas(token)
+      .then((r) => {
+        setBuchas(r);
+        setErro(null);
+      })
+      .catch((err) => setErro(err.message));
+  }, [token]);
+  useEffect(carregar, [carregar]);
+
+  const materiais = useMemo(
+    () => [...new Set([...parametros.materiais.map((m) => m.nome), ...(buchas || []).map((b) => b.material)])],
+    [parametros.materiais, buchas],
+  );
+  const lista = useMemo(() => (buchas || []).filter((b) => filtro === "todos" || b.material === filtro), [buchas, filtro]);
+  const grupos = useMemo(() => {
+    const g = new Map();
+    for (const b of lista) g.set(b.material, [...(g.get(b.material) || []), b]);
+    return [...g.entries()];
+  }, [lista]);
+
+  function limpar() {
+    setEditando(null);
+    setForm((f) => ({ ...BUCHA_VAZIA, material: f.material }));
+  }
+
+  function editar(b) {
+    setEditando(b.id);
+    setMensagem(null);
+    setForm({
+      material: b.material,
+      dInternoMm: String(b.dInternoMm),
+      dExternoMm: String(b.dExternoMm),
+      comprimentoMm: String(b.comprimentoMm),
+      quantidade: String(b.quantidade),
+      observacao: b.observacao || "",
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function salvar(e) {
+    e.preventDefault();
+    setSalvando(true);
+    setMensagem(null);
+    try {
+      if (editando) await adminApi.atualizarBucha(token, editando, form);
+      else await adminApi.criarBucha(token, form);
+      setMensagem({ ok: true, texto: editando ? "Bucha atualizada." : "Bucha cadastrada." });
+      limpar();
+      carregar();
+    } catch (err) {
+      setMensagem({ ok: false, texto: err.message });
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  async function excluir(b) {
+    if (!confirm(`Excluir a bucha Ø${fmt(b.dInternoMm)} × Ø${fmt(b.dExternoMm)} × ${fmt(b.comprimentoMm)} mm (${b.material})?`)) return;
+    try {
+      await adminApi.excluirBucha(token, b.id);
+      if (editando === b.id) limpar();
+      carregar();
+    } catch (err) {
+      setMensagem({ ok: false, texto: err.message });
+    }
+  }
+
+  const totalEstoque = (buchas || []).reduce((s, b) => s + b.quantidade, 0);
+
+  return (
+    <div className="space-y-5">
+      <Card
+        titulo={editando ? "Editar bucha" : "Cadastrar bucha"}
+        descricao="Medidas do tubo de matéria-prima em mm. A compatibilidade com as peças usa o sobremetal e a largura de corte dos Parâmetros."
+        icone="donut_large"
+      >
+        <form className="grid grid-cols-2 md:grid-cols-4 gap-4 items-end" onSubmit={salvar}>
+          <label className="flex flex-col gap-1.5 col-span-2">
+            <span className="text-xs font-medium text-on-surface-variant">Material</span>
+            <input className={input} list="buchas-materiais" value={form.material} onChange={(e) => set("material", e.target.value)} required />
+            <datalist id="buchas-materiais">
+              {materiais.map((m) => (
+                <option key={m} value={m} />
+              ))}
+            </datalist>
+          </label>
+          <CampoNumero rotulo="Ø interno" unidade="mm" value={form.dInternoMm} onChange={(v) => set("dInternoMm", v)} />
+          <CampoNumero rotulo="Ø externo" unidade="mm" value={form.dExternoMm} onChange={(v) => set("dExternoMm", v)} />
+          <CampoNumero rotulo="Comprimento" unidade="mm" value={form.comprimentoMm} onChange={(v) => set("comprimentoMm", v)} />
+          <CampoNumero rotulo="Quantidade em estoque" unidade="un" value={form.quantidade} onChange={(v) => set("quantidade", v)} />
+          <label className="flex flex-col gap-1.5 col-span-2">
+            <span className="text-xs font-medium text-on-surface-variant">Observação (opcional)</span>
+            <input
+              className={input}
+              maxLength={500}
+              placeholder="Ex.: prateleira B3, lote do fornecedor…"
+              value={form.observacao}
+              onChange={(e) => set("observacao", e.target.value)}
+            />
+          </label>
+          <div className="col-span-2 md:col-span-4 flex flex-wrap items-center gap-2">
+            <button type="submit" className={botaoPrimario} disabled={salvando}>
+              <Icone nome={salvando ? "progress_activity" : editando ? "save" : "add"} className={`text-[18px] ${salvando ? "animate-spin" : ""}`} />
+              {editando ? "Salvar alterações" : "Adicionar bucha"}
+            </button>
+            {editando && (
+              <button type="button" className={botaoSecundario} onClick={limpar}>
+                Cancelar edição
+              </button>
+            )}
+            {mensagem && (
+              <div className="w-full sm:w-auto sm:ml-auto">
+                <Alerta ok={mensagem.ok}>{mensagem.texto}</Alerta>
+              </div>
+            )}
+          </div>
+        </form>
+      </Card>
+
+      <Card
+        titulo="Estoque de buchas"
+        descricao={buchas ? `${buchas.length} medidas · ${totalEstoque} unidades` : null}
+        icone="inventory"
+        extra={
+          <select className={`${input} sm:w-64`} value={filtro} onChange={(e) => setFiltro(e.target.value)} aria-label="Filtrar por material">
+            <option value="todos">Todos os materiais</option>
+            {materiais.map((m) => (
+              <option key={m}>{m}</option>
+            ))}
+          </select>
+        }
+      >
+        {erro && <Alerta ok={false}>{erro}</Alerta>}
+        {!buchas && !erro ? (
+          <Carregando texto="Carregando buchas…" />
+        ) : lista.length === 0 ? (
+          <Vazio icone="donut_large" titulo="Nenhuma bucha cadastrada" texto="Cadastre as medidas dos tubos em estoque para ver a compatibilidade nos orçamentos." />
+        ) : (
+          grupos.map(([material, itens]) => (
+            <div key={material} className="space-y-2">
+              <h3 className="flex items-center gap-2 text-sm font-bold text-on-surface">
+                <Icone nome="inventory_2" className="text-[18px] text-secondary" />
+                {material}
+                <Selo>{itens.length}</Selo>
+              </h3>
+              <div className="overflow-x-auto rounded-xl border border-border-subtle">
+                <table className="w-full text-sm">
+                  <thead className="bg-surface-slate">
+                    <tr className="text-left">
+                      {["Ø interno", "Ø externo", "Comprimento", "Parede", "Estoque", "Observação", ""].map((t, i) => (
+                        <th key={i} className={`px-3 py-2.5 ${rotuloCampo} whitespace-nowrap`}>
+                          {t}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border-subtle">
+                    {itens.map((b) => (
+                      <tr key={b.id} className={`group transition-colors ${editando === b.id ? "bg-secondary/5" : "hover:bg-surface-slate/60"}`}>
+                        <td className="px-3 py-2 font-label-code tabular-nums">{fmt(b.dInternoMm)} mm</td>
+                        <td className="px-3 py-2 font-label-code tabular-nums">{fmt(b.dExternoMm)} mm</td>
+                        <td className="px-3 py-2 font-label-code tabular-nums">{fmt(b.comprimentoMm)} mm</td>
+                        <td className="px-3 py-2 font-label-code tabular-nums text-on-surface-variant">{fmt((b.dExternoMm - b.dInternoMm) / 2)} mm</td>
+                        <td className="px-3 py-2">
+                          <Selo tom={b.quantidade > 0 ? "verde" : "vermelho"}>{b.quantidade} un</Selo>
+                        </td>
+                        <td className="px-3 py-2 text-on-surface-variant min-w-[160px]">{b.observacao || "—"}</td>
+                        <td className="px-2 py-2 whitespace-nowrap text-right">
+                          <button
+                            type="button"
+                            title="Editar"
+                            aria-label="Editar bucha"
+                            className="inline-grid place-items-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-secondary/10 hover:text-secondary transition"
+                            onClick={() => editar(b)}
+                          >
+                            <Icone nome="edit" className="text-[18px]" />
+                          </button>
+                          <button
+                            type="button"
+                            title="Excluir"
+                            aria-label="Excluir bucha"
+                            className="inline-grid place-items-center w-9 h-9 rounded-lg text-on-surface-variant hover:bg-urgent-red/10 hover:text-urgent-red transition"
+                            onClick={() => excluir(b)}
+                          >
+                            <Icone nome="delete" className="text-[18px]" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ))
+        )}
+      </Card>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
 // Aba Parâmetros
 // ---------------------------------------------------------------------------------------------
 
@@ -644,6 +950,7 @@ function AbaSimulador({ token, parametros }) {
           </div>
           <Card titulo="Detalhamento" icone="query_stats">
             <DetalheItem d={resultado.itens[0]} />
+            <BuchasCompativeis b={resultado.buchas?.[0]} />
           </Card>
         </>
       )}
@@ -902,6 +1209,7 @@ function DetalheCotacao({ c, token, onAtualizada }) {
               )}
             </header>
             <DetalheItem d={it.calculo} />
+            <BuchasCompativeis b={it.buchas} />
           </article>
         ))}
       </div>
@@ -1140,6 +1448,7 @@ const ABAS = [
   ["cotacoes", "Cotações", "request_quote"],
   ["parametros", "Parâmetros", "tune"],
   ["simulador", "Simulador", "calculate"],
+  ["buchas", "Buchas", "donut_large"],
 ];
 
 const fundoPagina =
@@ -1300,6 +1609,7 @@ export default function AdminCalculo() {
           <AbaParametros token={token} parametros={parametros} setParametros={setParametros} onSalvo={carregar} />
         )}
         {aba === "simulador" && <AbaSimulador token={token} parametros={parametros} />}
+        {aba === "buchas" && <AbaBuchas token={token} parametros={parametros} />}
       </main>
     </div>
   );

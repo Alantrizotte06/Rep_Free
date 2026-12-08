@@ -44,6 +44,11 @@ export const adminApi = {
   salvarParametros: (token, parametros) => request("/calculo/parametros", json("PUT", parametros, token)),
   restaurarParametros: (token) => request("/calculo/parametros", json("DELETE", undefined, token)),
   simular: (token, payload) => request("/calculo/simular", json("POST", payload, token)),
+  /** Estoque de buchas (tubos de matéria-prima) por material. */
+  buchas: (token) => request("/calculo/buchas", auth(token)),
+  criarBucha: (token, bucha) => request("/calculo/buchas", json("POST", bucha, token)),
+  atualizarBucha: (token, id, bucha) => request(`/calculo/buchas/${id}`, json("PUT", bucha, token)),
+  excluirBucha: (token, id) => request(`/calculo/buchas/${id}`, json("DELETE", undefined, token)),
   cotacoes: (token) => request("/cotacoes", auth(token)),
   /** Aceita, recusa ou reabre (status "recebida") um orçamento; devolve a cotação atualizada. */
   decidirCotacao: (token, id, status, motivo) => request(`/cotacoes/${id}/status`, json("PATCH", { status, motivo }, token)),
