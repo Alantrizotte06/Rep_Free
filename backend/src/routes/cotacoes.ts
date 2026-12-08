@@ -47,6 +47,13 @@ router.post(
       validarEmail(txt(cliente.email));
       if (itens.length === 0) throw new HttpError(400, "Adicione pelo menos um item à cotação.");
       if (itens.length > 200) throw new HttpError(400, "Quantidade de itens excede o limite.");
+      for (const [i, it] of itens.entries()) {
+        const d = parseFloat(String(it.din ?? "").replace(",", "."));
+        const D = parseFloat(String(it.dout ?? "").replace(",", "."));
+        if (Number.isFinite(d) && Number.isFinite(D) && d >= D) {
+          throw new HttpError(400, `Item ${i + 1}: o Ø interno deve ser menor que o Ø externo. Corrija as medidas e envie novamente.`);
+        }
+      }
       const canal = CANAIS.has(b.canal) ? (b.canal as Canal) : "email";
       const urgencia = txt(b.urgencia, 50) || "Padrão";
 
