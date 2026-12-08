@@ -1,6 +1,6 @@
 // Painel interno: parâmetros do cálculo de custo/preço (CNC SKF SEAL JET), simulador e cotações recebidas.
 // Protegido pelo ADMIN_TOKEN do servidor (o token fica só nesta aba do navegador).
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import usePageMeta from "../../hooks/usePageMeta";
@@ -1269,7 +1269,7 @@ function InfoLinha({ icone, children }) {
   );
 }
 
-function DetalheCotacao({ c, token, onAtualizada, concluirAoAbrir }) {
+function DetalheCotacao({ c, token, onAtualizada, concluirAoAbrir, onRecolher }) {
   const [baixando, setBaixando] = useState(null);
   const [erroAnexo, setErroAnexo] = useState(null);
   const telefoneDigitos = (c.telefone || "").replace(/\D/g, "");
@@ -1377,6 +1377,12 @@ function DetalheCotacao({ c, token, onAtualizada, concluirAoAbrir }) {
           </article>
         ))}
       </div>
+      {onRecolher && (
+        <button type="button" className={`${botaoSecundario} w-full`} onClick={onRecolher}>
+          <Icone nome="expand_less" className="text-[20px]" />
+          Recolher pedido {c.protocolo}
+        </button>
+      )}
     </div>
   );
 }
@@ -1422,6 +1428,28 @@ function SeletorVisao({ visao, setVisao }) {
 /** Lista: cartões que expandem o detalhe no lugar. */
 function VisaoLista({ lista, token, onAtualizada }) {
   const [aberta, setAberta] = useState(null);
+  const cartoes = useRef(new Map());
+  /** Cartão a levar para o topo da tela depois de renderizar (abrir ou recolher). */
+  const rolarPara = useRef(null);
+
+  // Ao abrir um pedido (e o anterior se fechar, mudando a altura da página), leva o início
+  // dele para logo abaixo do cabeçalho fixo; ao recolher, volta ao cartão se ele saiu da tela.
+  useLayoutEffect(() => {
+    const id = rolarPara.current;
+    rolarPara.current = null;
+    const el = id != null && cartoes.current.get(id);
+    if (!el) return;
+    const topo = el.getBoundingClientRect().top;
+    if (id !== aberta && topo >= 0 && topo < window.innerHeight - 120) return;
+    const suave = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: suave ? "smooth" : "auto", block: "start" });
+  }, [aberta]);
+
+  const alternar = (id) => {
+    rolarPara.current = id;
+    setAberta((atual) => (atual === id ? null : id));
+  };
+
   return (
     <div className="space-y-3">
       {lista.map((c) => {
@@ -1430,7 +1458,8 @@ function VisaoLista({ lista, token, onAtualizada }) {
         return (
           <section
             key={c.id}
-            className={`overflow-hidden rounded-2xl border bg-surface-card transition-all ${
+            ref={(el) => (el ? cartoes.current.set(c.id, el) : cartoes.current.delete(c.id))}
+            className={`relative scroll-mt-24 overflow-hidden rounded-2xl border bg-surface-card transition-all ${
               estaAberta
                 ? "border-secondary/40 shadow-[0_12px_32px_-16px_rgba(0,50,30,0.35)] ring-1 ring-secondary/20"
                 : "border-border-subtle shadow-[0_1px_2px_rgba(0,0,0,0.04)] hover:border-border-precision hover:shadow-md"
@@ -1440,12 +1469,12 @@ function VisaoLista({ lista, token, onAtualizada }) {
               type="button"
               aria-expanded={estaAberta}
               className="w-full p-4 sm:px-5 flex flex-wrap lg:flex-nowrap items-center gap-4 text-left"
-              onClick={() => setAberta(estaAberta ? null : c.id)}
+              onClick={() => alternar(c.id)}
             >
               <span className="hidden sm:grid place-items-center w-11 h-11 shrink-0 rounded-xl bg-gradient-to-br from-primary to-primary-container font-headline-sm text-sm font-bold text-white">
                 {iniciais(c.empresa)}
               </span>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 pr-8 lg:pr-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-label-code text-xs font-bold tracking-wide text-secondary">{c.protocolo}</span>
                   <SeloStatus status={c.status} />
@@ -1499,10 +1528,10 @@ function VisaoLista({ lista, token, onAtualizada }) {
               </div>
               <Icone
                 nome="expand_more"
-                className={`hidden lg:block text-[24px] text-on-surface-variant transition-transform duration-300 ${estaAberta ? "rotate-180" : ""}`}
+                className={`absolute right-3 top-4 lg:static text-[24px] text-on-surface-variant transition-transform duration-300 ${estaAberta ? "rotate-180" : ""}`}
               />
             </button>
-            {estaAberta && <DetalheCotacao c={c} token={token} onAtualizada={onAtualizada} />}
+            {estaAberta && <DetalheCotacao c={c} token={token} onAtualizada={onAtualizada} onRecolher={() => alternar(c.id)} />}
           </section>
         );
       })}
@@ -1652,7 +1681,7 @@ function VisaoKanban({ lista, token, onAtualizada, onAbrir }) {
         <Icone nome="drag_indicator" className="text-[14px] align-[-2px]" /> Arraste os cartões entre as colunas para mudar a situação. Concluir
         abre a escolha das buchas a baixar do estoque.
       </p>
-      <div className="grid grid-flow-col auto-cols-[minmax(240px,1fr)] gap-3 overflow-x-auto pb-2">
+      <div className="relative grid grid-flow-col auto-cols-[minmax(240px,1fr)] gap-3 overflow-x-auto overscroll-x-contain snap-x snap-mandatory sm:snap-none pb-2 [&>section]:snap-start">
         {colunas.map(({ st, cards }) => {
           const info = STATUS[st];
           const valor = cards.reduce((s, c) => s + (c.valor_estimado ?? 0), 0);
@@ -1821,7 +1850,7 @@ function GavetaCotacao({ c, token, onAtualizada, concluir, onFechar }) {
             <span className="sr-only">Fechar</span>
           </button>
         </header>
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto overscroll-contain">
           <DetalheCotacao c={c} token={token} onAtualizada={onAtualizada} concluirAoAbrir={concluir} />
         </div>
       </div>
@@ -2188,7 +2217,7 @@ export default function AdminCalculo() {
             </p>
           </div>
           <nav
-            className="flex gap-1 overflow-x-auto rounded-xl border border-border-subtle bg-surface-card p-1 shadow-sm"
+            className="grid grid-cols-4 lg:flex gap-1 rounded-xl border border-border-subtle bg-surface-card p-1 shadow-sm"
             role="tablist"
             aria-label="Seções do painel"
           >
@@ -2199,7 +2228,7 @@ export default function AdminCalculo() {
                 role="tab"
                 aria-selected={aba === id}
                 onClick={() => setAba(id)}
-                className={`flex-1 lg:flex-none inline-flex items-center justify-center gap-space-xs whitespace-nowrap rounded-lg px-space-md py-space-sm font-headline-sm text-body-sm transition-colors duration-300 ${
+                className={`min-w-0 lg:flex-none inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-space-xs whitespace-nowrap rounded-lg px-1 sm:px-space-md py-1.5 sm:py-space-sm font-headline-sm text-[11px] sm:text-body-sm transition-colors duration-300 ${
                   aba === id
                     ? "bg-primary-container text-on-primary-container font-semibold shadow-sm"
                     : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
