@@ -29,29 +29,6 @@ const NEUTRAS = {
   "on-error-container": ["#93000a", "#ffdad6"],
 };
 
-// Neutros claros antigos (azulados), mantidos só no painel /admin, que não entrou na repaginação.
-const NEUTRAS_CLARO_ADMIN = {
-  "surface": "#f9f9ff",
-  "background": "#f9f9ff",
-  "surface-bright": "#f9f9ff",
-  "surface-dim": "#cfdaf2",
-  "surface-slate": "#f8fafc",
-  "surface-card": "#ffffff",
-  "surface-container-lowest": "#ffffff",
-  "surface-container-low": "#f0f3ff",
-  "surface-container": "#e7eeff",
-  "surface-container-high": "#dee8ff",
-  "surface-container-highest": "#d8e3fb",
-  "surface-variant": "#d8e3fb",
-  "on-surface": "#111c2d",
-  "on-background": "#111c2d",
-  "on-surface-variant": "#414943",
-  "border-subtle": "#e2e8f0",
-  "border-precision": "#cbd5e1",
-  "outline": "#717972",
-  "outline-variant": "#c0c9c1",
-};
-
 // Cores da marca usadas como texto/borda: clareiam no escuro para manter o contraste.
 const MARCA_TEXTO = {
   primary: ["#00321e", "#9dd2b2"],
@@ -74,9 +51,9 @@ export function comTema(cores) {
 /** Cores da marca para `theme.extend.textColor` / `borderColor`. */
 export const coresTextoMarca = Object.fromEntries(Object.keys(MARCA_TEXTO).map((n) => [n, ref(`t-${n}`)]));
 
-const declaracoes = (i, claroAdmin = false) =>
+const declaracoes = (i) =>
   [
-    ...Object.entries(NEUTRAS).map(([n, v]) => `--c-${n}: ${canais(i === 0 && claroAdmin && NEUTRAS_CLARO_ADMIN[n] ? NEUTRAS_CLARO_ADMIN[n] : v[i])};`),
+    ...Object.entries(NEUTRAS).map(([n, v]) => `--c-${n}: ${canais(v[i])};`),
     ...Object.entries(MARCA_TEXTO).map(([n, v]) => `--t-${n}: ${canais(v[i])};`),
   ].join(" ");
 
@@ -84,11 +61,11 @@ const declaracoes = (i, claroAdmin = false) =>
  * Variáveis dos dois temas. `.theme-light` força o tema claro num trecho (folha da proforma,
  * que imita papel); a impressão também sai sempre clara.
  */
-const montarTemaCss = (admin) => `
-  :root, .theme-light { ${declaracoes(0, admin)} color-scheme: light; }
+export const temaCss = `
+  :root, .theme-light { ${declaracoes(0)} color-scheme: light; }
   :root.dark { ${declaracoes(1)} color-scheme: dark; }
-  :root.dark .theme-light { ${declaracoes(0, admin)} color-scheme: light; }
-  @media print { :root.dark { ${declaracoes(0, admin)} color-scheme: light; } }
+  :root.dark .theme-light { ${declaracoes(0)} color-scheme: light; }
+  @media print { :root.dark { ${declaracoes(0)} color-scheme: light; } }
   /* campos sem cor de fundo própria (o plugin forms do Tailwind os deixa brancos) */
   :root.dark :where(input, select, textarea):not([class*="bg-"]):not([type="checkbox"]):not([type="radio"]) {
     background-color: rgb(var(--c-surface-card));
@@ -100,7 +77,3 @@ const montarTemaCss = (admin) => `
     box-shadow: 0 0 0 2px #84b99a !important;
   }
 `;
-
-export const temaCss = montarTemaCss(false);
-/** Mesmo tema, com os neutros claros antigos: usado só no painel /admin. */
-export const temaCssAdmin = montarTemaCss(true);

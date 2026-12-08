@@ -2021,6 +2021,57 @@ const ABAS = [
   ["buchas", "Buchas", "donut_large"],
 ];
 
+/** Cabeçalho no padrão do site (mesma barra, logo e botões), com as ações do painel. */
+function CabecalhoAdmin({ onSair }) {
+  const [rolado, setRolado] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setRolado(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  return (
+    <header
+      data-rolado={rolado}
+      className={`rh-header sticky top-0 w-full z-50 backdrop-blur-md border-b border-border-subtle ${
+        rolado ? "bg-surface-card/80" : "bg-surface-card/95"
+      }`}
+    >
+      <div className="rh-barra max-w-7xl mx-auto px-4 sm:px-margin flex items-center justify-between gap-space-md">
+        <div className="flex items-center gap-space-md min-w-0">
+          <Link className="rh-logo flex items-center shrink-0 focus:outline-none" to="/">
+            <img alt="RepSeal Vedações Industriais" className="h-12 w-auto object-contain rounded-md" src="/img/logo_horizontal.png" />
+          </Link>
+          <span className="hidden md:inline-flex items-center gap-space-xs border-l border-border-subtle pl-space-md font-headline-sm text-body-sm font-semibold text-on-surface-variant">
+            <Icone nome="admin_panel_settings" className="text-[18px] text-secondary" />
+            Painel administrativo
+          </span>
+        </div>
+        <div className="flex items-center gap-space-sm">
+          <Link
+            to="/"
+            className="inline-flex items-center justify-center gap-space-xs px-space-sm py-space-xs rounded-lg bg-surface-container text-primary font-headline-sm text-body-sm hover:bg-surface-container-high transition-colors"
+          >
+            <Icone nome="language" className="text-[18px] text-secondary" />
+            <span className="hidden sm:inline">Ver site</span>
+          </Link>
+          <ThemeToggle />
+          {onSair && (
+            <button
+              type="button"
+              onClick={onSair}
+              className="rh-brilho inline-flex items-center justify-center gap-space-xs px-space-md py-space-xs rounded-lg bg-secondary text-on-secondary font-headline-sm text-body-sm hover:bg-secondary-fixed-dim hover:text-on-secondary-fixed shadow-sm"
+            >
+              <Icone nome="logout" className="text-[18px]" />
+              <span className="hidden sm:inline">Sair</span>
+            </button>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
+
 const fundoPagina =
   "min-h-screen bg-surface bg-[radial-gradient(1200px_500px_at_100%_-10%,rgba(16,185,129,0.08),transparent),radial-gradient(900px_400px_at_-10%_0%,rgba(0,50,30,0.06),transparent)]";
 
@@ -2062,99 +2113,85 @@ export default function AdminCalculo() {
 
   if (!token || (erro && !parametros)) {
     return (
-      <main className={`${fundoPagina} flex items-center justify-center p-4`}>
-        <div className="w-full max-w-sm">
-          <form
-            onSubmit={entrar}
-            className="overflow-hidden rounded-3xl border border-border-subtle bg-surface-card shadow-[0_24px_64px_-24px_rgba(0,50,30,0.35)]"
-          >
-            <div className="relative bg-gradient-to-br from-industrial-dark via-primary to-primary-container px-6 pt-8 pb-7 text-white">
-              <div className="pointer-events-none absolute -right-8 -top-10 h-40 w-40 rounded-full bg-emerald-glow/25 blur-3xl" />
-              <span className="grid place-items-center w-12 h-12 rounded-2xl bg-white/10 ring-1 ring-white/20 backdrop-blur">
-                <Icone nome="admin_panel_settings" className="text-[26px] text-secondary-container" />
-              </span>
-              <h1 className="mt-4 font-headline-sm text-2xl font-bold tracking-tight">Painel de Cálculo</h1>
-              <p className="mt-1 text-sm text-white/70">Cotações, parâmetros de custo e simulador de preço.</p>
-            </div>
-            <div className="p-6 space-y-4">
-              <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-medium text-on-surface-variant">Token administrativo</span>
-                <span className="relative">
-                  <Icone nome="key" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant" />
-                  <input
-                    type="password"
-                    className={`${input} pl-10`}
-                    value={tokenDigitado}
-                    onChange={(e) => setTokenDigitado(e.target.value)}
-                    placeholder="ADMIN_TOKEN"
-                    autoFocus
-                  />
+      <div className={fundoPagina}>
+        <CabecalhoAdmin />
+        <main className="flex items-center justify-center px-4 py-space-2xl">
+          <div className="w-full max-w-sm">
+            <form onSubmit={entrar} className="overflow-hidden rounded-2xl border border-border-subtle bg-surface-card shadow-xl">
+              <div className="border-b border-border-subtle px-6 pt-8 pb-6 text-center">
+                <span className="mx-auto grid place-items-center w-12 h-12 rounded-xl bg-primary-container text-on-primary-container">
+                  <Icone nome="admin_panel_settings" className="text-[26px]" />
                 </span>
-              </label>
-              {erro && <Alerta ok={false}>{erro}</Alerta>}
-              <button type="submit" className={`${botaoPrimario} w-full h-11`}>
-                Entrar <Icone nome="arrow_forward" className="text-[18px]" />
-              </button>
-            </div>
-          </form>
-          <div className="mt-4 flex items-center justify-between px-2 text-xs text-on-surface-variant">
-            <Link to="/" className="inline-flex items-center gap-1 hover:text-on-surface">
-              <Icone nome="arrow_back" className="text-[16px]" /> Voltar ao site
-            </Link>
-            <ThemeToggle />
+                <h1 className="mt-space-md font-headline-lg text-headline-lg text-on-surface">Painel de Cálculo</h1>
+                <p className="mt-1 font-body-sm text-body-sm text-on-surface-variant">Cotações, parâmetros de custo e simulador de preço.</p>
+              </div>
+              <div className="p-6 space-y-4">
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-xs font-medium text-on-surface-variant">Token administrativo</span>
+                  <span className="relative">
+                    <Icone nome="key" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant" />
+                    <input
+                      type="password"
+                      className={`${input} pl-10`}
+                      value={tokenDigitado}
+                      onChange={(e) => setTokenDigitado(e.target.value)}
+                      placeholder="ADMIN_TOKEN"
+                      autoFocus
+                    />
+                  </span>
+                </label>
+                {erro && <Alerta ok={false}>{erro}</Alerta>}
+                <button type="submit" className={`${botaoPrimario} w-full h-11`}>
+                  Entrar <Icone nome="arrow_forward" className="text-[18px]" />
+                </button>
+              </div>
+            </form>
           </div>
-        </div>
-      </main>
+        </main>
+      </div>
     );
   }
 
   if (!parametros)
     return (
-      <main className={fundoPagina}>
-        <Carregando />
-      </main>
+      <div className={fundoPagina}>
+        <CabecalhoAdmin onSair={sair} />
+        <main>
+          <Carregando />
+        </main>
+      </div>
     );
 
   return (
     <div className={fundoPagina}>
-      <header className="relative overflow-hidden bg-gradient-to-br from-industrial-dark via-primary to-primary-container text-white">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-glow/20 blur-3xl" />
-        <div className="pointer-events-none absolute inset-0 opacity-[0.07] bg-[linear-gradient(rgba(255,255,255,0.6)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.6)_1px,transparent_1px)] bg-[size:32px_32px]" />
-        <div className="relative max-w-6xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="hidden sm:grid place-items-center w-12 h-12 shrink-0 rounded-2xl bg-white/10 ring-1 ring-white/20 backdrop-blur">
-                <Icone nome="precision_manufacturing" className="text-[26px] text-secondary-container" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-secondary-container/90">Administração</p>
-                <h1 className="font-headline-sm text-xl sm:text-2xl font-bold tracking-tight">Painel de Cálculo · Usinagem CNC</h1>
-              </div>
-            </div>
-            <div className="flex items-center gap-1 shrink-0 rounded-xl bg-white/10 p-1 ring-1 ring-white/15 backdrop-blur">
-              <ThemeToggle className="!text-white/80 hover:!text-white hover:!bg-white/10" />
-              <button
-                type="button"
-                onClick={sair}
-                className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg text-sm font-semibold text-white/85 hover:bg-white/10 hover:text-white transition"
-              >
-                <Icone nome="logout" className="text-[18px]" />
-                <span className="hidden sm:inline">Sair</span>
-              </button>
-            </div>
+      <CabecalhoAdmin onSair={sair} />
+      <section className="max-w-7xl mx-auto px-4 sm:px-margin pt-space-lg sm:pt-space-xl">
+        <div className="flex flex-col gap-space-md lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0">
+            <span className="inline-flex items-center gap-space-xs rounded-full bg-primary-fixed/60 px-3 py-1 text-label-caps font-label-caps uppercase tracking-wider text-primary">
+              <Icone nome="precision_manufacturing" className="text-[16px]" />
+              Administração
+            </span>
+            <h1 className="mt-space-sm font-headline-xl-mobile text-headline-xl-mobile md:font-headline-xl md:text-headline-xl text-on-surface">
+              Painel de Cálculo · Usinagem CNC
+            </h1>
+            <p className="mt-space-xs max-w-3xl font-body-md text-body-md text-on-surface-variant">
+              Custo de material + operação da <strong className="text-on-surface">{parametros.maquina.modelo}</strong> → preço de venda.{" "}
+              {info?.padrao ? (
+                <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-300/60 dark:bg-amber-400/15 dark:text-amber-200 dark:ring-amber-300/30">
+                  <Icone nome="warning" className="text-[14px]" />
+                  Usando valores de EXEMPLO: ajuste com os números reais e salve.
+                </span>
+              ) : (
+                <span className="whitespace-nowrap">Última alteração: {dataBr(info?.atualizadoEm)}</span>
+              )}
+            </p>
           </div>
-          <p className="mt-3 max-w-3xl text-sm text-white/70">
-            Custo de material + operação da <strong className="text-white">{parametros.maquina.modelo}</strong> → preço de venda.{" "}
-            {info?.padrao ? (
-              <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 px-2.5 py-0.5 text-xs font-semibold text-amber-200 ring-1 ring-amber-300/30">
-                <Icone nome="warning" className="text-[14px]" />
-                Usando valores de EXEMPLO: ajuste com os números reais e salve.
-              </span>
-            ) : (
-              <span className="whitespace-nowrap">Última alteração: {dataBr(info?.atualizadoEm)}</span>
-            )}
-          </p>
-          <nav className="mt-6 flex gap-1 overflow-x-auto" role="tablist">
+          <nav
+            className="flex gap-1 overflow-x-auto rounded-xl border border-border-subtle bg-surface-card p-1 shadow-sm"
+            role="tablist"
+            aria-label="Seções do painel"
+          >
             {ABAS.map(([id, rotulo, icone]) => (
               <button
                 key={id}
@@ -2162,18 +2199,20 @@ export default function AdminCalculo() {
                 role="tab"
                 aria-selected={aba === id}
                 onClick={() => setAba(id)}
-                className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-t-xl px-4 sm:px-5 py-3 text-sm font-semibold transition-colors ${
-                  aba === id ? "bg-surface text-on-surface" : "text-white/70 hover:text-white hover:bg-white/10"
+                className={`flex-1 lg:flex-none inline-flex items-center justify-center gap-space-xs whitespace-nowrap rounded-lg px-space-md py-space-sm font-headline-sm text-body-sm transition-colors duration-300 ${
+                  aba === id
+                    ? "bg-primary-container text-on-primary-container font-semibold shadow-sm"
+                    : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface"
                 }`}
               >
-                <Icone nome={icone} className={`text-[18px] ${aba === id ? "text-secondary" : ""}`} />
+                <Icone nome={icone} className="text-[18px]" />
                 {rotulo}
               </button>
             ))}
           </nav>
         </div>
-      </header>
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      </section>
+      <main className="max-w-7xl mx-auto px-4 sm:px-margin py-space-lg sm:py-space-xl">
         {aba === "cotacoes" && <AbaCotacoes token={token} />}
         {aba === "parametros" && (
           <AbaParametros token={token} parametros={parametros} setParametros={setParametros} onSalvo={carregar} />

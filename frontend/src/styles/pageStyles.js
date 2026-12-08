@@ -11,7 +11,7 @@ const THEMES = {
   main: { tailwind: mainTailwind, extra: mainExtraCss },
   // O cabeçalho usa as mesmas classes da config principal também no Orçamento.
   orcamento: { tailwind: orcamentoTailwind + "\n" + headerTailwind, extra: orcamentoExtraCss },
-  // Painel /admin: config e paleta próprias, congeladas (ficou fora da repaginação do site).
+  // Painel /admin: config própria (tema do site + plugins de formulário).
   admin: { tailwind: adminTailwind, extra: adminExtraCss },
 };
 
