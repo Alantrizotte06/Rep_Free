@@ -532,6 +532,77 @@ export function BuchasCompativeis({ b }) {
 // Aba Buchas (estoque de tubos de matéria-prima)
 // ---------------------------------------------------------------------------------------------
 
+/** "AAAA-MM-DD HH:MM:SS" (já no fuso da empresa, vindo do servidor) → "DD/MM/AAAA HH:MM". */
+const dataHora = (v) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(v || "");
+  return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : v || "—";
+};
+
+/** Pop-up do "i" da bucha: pedidos que foram produzidos com ela (baixas de estoque não estornadas). */
+function PedidosDaBucha({ token, bucha, onFechar }) {
+  const [pedidos, setPedidos] = useState(null);
+  const [erro, setErro] = useState(null);
+  useEffect(() => {
+    let ativo = true;
+    adminApi
+      .pedidosDaBucha(token, bucha.id)
+      .then((r) => ativo && setPedidos(r))
+      .catch((err) => ativo && setErro(err.message));
+    return () => {
+      ativo = false;
+    };
+  }, [token, bucha.id]);
+
+  return (
+    <Modal
+      titulo={`Bucha Ø${fmt(bucha.dInternoMm)} × Ø${fmt(bucha.dExternoMm)} × ${fmt(bucha.comprimentoMm)} mm`}
+      descricao={`${bucha.material} · pedidos produzidos com esta bucha`}
+      icone="info"
+      onFechar={onFechar}
+    >
+      <div className="space-y-4">
+        {bucha.observacao && (
+          <p className="rounded-lg bg-surface-slate px-3 py-2 text-sm text-on-surface-variant">
+            <span className="font-semibold text-on-surface">Observação:</span> {bucha.observacao}
+          </p>
+        )}
+        {erro && <Alerta ok={false}>{erro}</Alerta>}
+        {!pedidos && !erro ? (
+          <Carregando texto="Carregando pedidos…" />
+        ) : pedidos?.length === 0 ? (
+          <Vazio icone="receipt_long" titulo="Nenhum pedido ainda" texto="Esta bucha ainda não foi usada para produzir nenhum pedido concluído." />
+        ) : (
+          <ul className="space-y-2">
+            {(pedidos || []).map((p) => (
+              <li key={p.baixaId} className="rounded-xl border border-border-subtle p-3 space-y-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-label-code text-sm font-bold text-on-surface">{p.protocolo}</span>
+                  <SeloStatus status={p.status} />
+                </div>
+                <p className="text-sm text-on-surface">{p.empresa}</p>
+                {p.item ? (
+                  <p className="text-xs text-on-surface-variant">
+                    Item #{String(p.item.ordem).padStart(2, "0")} · {p.item.perfil} · Ø{p.item.dInterno} × Ø{p.item.dExterno} × {p.item.altura} {p.item.unidade} ·{" "}
+                    {p.item.quantidade} pç
+                  </p>
+                ) : (
+                  <p className="text-xs text-on-surface-variant">(item removido do orçamento)</p>
+                )}
+                <p className="flex flex-wrap gap-x-3 text-xs text-on-surface-variant">
+                  <span>
+                    Cortou <strong className="text-on-surface">{p.buchasCortadas}</strong> bucha{p.buchasCortadas > 1 ? "s" : ""}
+                  </span>
+                  <span>Baixa em {dataHora(p.baixadoEm)}</span>
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
 const BUCHA_VAZIA = { material: "", dInternoMm: "", dExternoMm: "", comprimentoMm: "", quantidade: "1", observacao: "" };
 
 function AbaBuchas({ token, parametros }) {
@@ -544,6 +615,9 @@ function AbaBuchas({ token, parametros }) {
   const [salvando, setSalvando] = useState(false);
   const [mensagem, setMensagem] = useState(null);
   const [filtro, setFiltro] = useState("todos");
+  /** Bucha com o pop-up de pedidos (botão "i") aberto. */
+  const [info, setInfo] = useState(null);
+  const fecharInfo = useCallback(() => setInfo(null), []);
   const editando = modal?.id ?? null;
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -675,7 +749,7 @@ function AbaBuchas({ token, parametros }) {
                 <table className="w-full text-sm">
                   <thead className="bg-surface-slate">
                     <tr className="text-left">
-                      {["Ø interno", "Ø externo", "Comprimento", "Parede", "Estoque", "Observação", ""].map((t, i) => (
+                      {["Ø interno", "Ø externo", "Comprimento", "Parede", "Estoque", "Pedidos", ""].map((t, i) => (
                         <th key={i} className={`px-3 py-2.5 ${rotuloCampo} whitespace-nowrap`}>
                           {t}
                         </th>
@@ -692,7 +766,18 @@ function AbaBuchas({ token, parametros }) {
                         <td className="px-3 py-2">
                           <Selo tom={b.quantidade > 0 ? "verde" : "vermelho"}>{b.quantidade} un</Selo>
                         </td>
-                        <td className="px-3 py-2 text-on-surface-variant min-w-[160px]">{b.observacao || "—"}</td>
+                        <td className="px-3 py-2 whitespace-nowrap">
+                          <button
+                            type="button"
+                            title="Ver pedidos produzidos com esta bucha"
+                            aria-label={`Pedidos produzidos com a bucha (${b.pedidos ?? 0})`}
+                            className="inline-flex items-center gap-1 h-9 px-2 rounded-lg text-on-surface-variant hover:bg-secondary/10 hover:text-secondary transition"
+                            onClick={() => setInfo(b)}
+                          >
+                            <Icone nome="info" className="text-[20px]" />
+                            <span className="font-label-code tabular-nums text-xs">{b.pedidos ?? 0}</span>
+                          </button>
+                        </td>
                         <td className="px-2 py-2 whitespace-nowrap text-right">
                           <button
                             type="button"
@@ -722,6 +807,8 @@ function AbaBuchas({ token, parametros }) {
           ))
         )}
       </Card>
+
+      {info && <PedidosDaBucha token={token} bucha={info} onFechar={fecharInfo} />}
 
       {modal && (
         <Modal

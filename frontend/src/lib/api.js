@@ -46,6 +46,8 @@ export const adminApi = {
   simular: (token, payload) => request("/calculo/simular", json("POST", payload, token)),
   /** Estoque de buchas (tubos de matéria-prima) por material. */
   buchas: (token) => request("/calculo/buchas", auth(token)),
+  /** Pedidos (cotações concluídas) que foram produzidos com a bucha. */
+  pedidosDaBucha: (token, id) => request(`/calculo/buchas/${id}/pedidos`, auth(token)),
   criarBucha: (token, bucha) => request("/calculo/buchas", json("POST", bucha, token)),
   atualizarBucha: (token, id, bucha) => request(`/calculo/buchas/${id}`, json("PUT", bucha, token)),
   excluirBucha: (token, id) => request(`/calculo/buchas/${id}`, json("DELETE", undefined, token)),
