@@ -5,7 +5,7 @@
 //   • Ø externo da bucha ≥ Ø externo da peça + 2 × sobremetal radial
 //   • comprimento da bucha ≥ altura da peça + 2 × sobremetal axial + largura de corte (rende ≥ 1 peça)
 //   • material igual ao do item (se o item não tem material cadastrado, todas as buchas são avaliadas)
-import { pool, todos, um } from "../db.ts";
+import { pool, todos, um, type Executor } from "../db.ts";
 import { HttpError, obj, txt } from "../util.ts";
 import type { ParametrosCalculo } from "./parametros.ts";
 
@@ -142,6 +142,8 @@ export interface OpcaoBucha {
   atendeLote: boolean;
   /** Área da seção da peça / área da seção da bucha (%). */
   aproveitamentoPct: number;
+  /** Sobras que voltam ao estoque como retalho se o lote for feito nesta bucha (ver planoDeCorte). */
+  retalhos: { comprimentoMm: number; quantidade: number }[];
 }
 
 export interface CompatibilidadeBuchas {
@@ -182,6 +184,7 @@ export function buchasCompativeis(peca: PecaBucha, buchas: Bucha[], p: Parametro
   const opcoes = doMaterial
     .map((b): OpcaoBucha => {
       const pecasPorBucha = Math.floor((b.comprimentoMm + 1e-9) / compPeca);
+      const plano = planoDeCorte(b.comprimentoMm, compPeca, quantidade, retalhoMinimoMm(p));
       const pecasEmEstoque = pecasPorBucha * b.quantidade;
       return {
         id: b.id,
@@ -195,9 +198,10 @@ export function buchasCompativeis(peca: PecaBucha, buchas: Bucha[], p: Parametro
         sobraExternaMm: r2((b.dExternoMm - dout) / 2),
         pecasPorBucha,
         pecasEmEstoque,
-        buchasNecessarias: Math.ceil(quantidade / pecasPorBucha),
+        buchasNecessarias: plano.buchasCortadas,
         atendeLote: pecasEmEstoque >= quantidade,
         aproveitamentoPct: r2((areaPeca / areaAnel(b.dExternoMm, b.dInternoMm)) * 100),
+        retalhos: plano.retalhos,
       };
     })
     // Primeiro as que têm estoque, depois a de menor desperdício de material.
@@ -210,4 +214,162 @@ export function buchasCompativeis(peca: PecaBucha, buchas: Bucha[], p: Parametro
     opcoes,
     outrosMateriais: servem.length - doMaterial.length,
   };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Movimentação de estoque (conclusão do orçamento)
+// ---------------------------------------------------------------------------------------------
+//
+// Uma peça consome só o comprimento dela (altura + 2 × sobremetal axial + largura de corte), não a
+// bucha inteira. Cada bucha cortada sai do estoque e o que sobra volta como RETALHO: uma bucha do mesmo
+// material e diâmetros, com o comprimento restante (somado a uma linha de mesma medida, se existir).
+// O estorno desfaz as duas coisas: tira os retalhos gerados e devolve as buchas originais.
+
+/** Item da cotação a baixar, com a bucha escolhida (null = não baixar estoque para este item). */
+export interface BaixaItem {
+  itemId: number;
+  ordem: number;
+  peca: PecaBucha;
+  buchaId: number | null;
+}
+
+/** Retalho gerado por uma baixa: linha de `buchas` que recebeu `quantidade` unidades. */
+export interface RetalhoGerado {
+  buchaId: number;
+  comprimentoMm: number;
+  quantidade: number;
+}
+
+const descricaoBucha = (b: Pick<Bucha, "material" | "dInternoMm" | "dExternoMm" | "comprimentoMm">) =>
+  `${b.material} Ø${b.dInternoMm} × Ø${b.dExternoMm} × ${b.comprimentoMm} mm`;
+
+/** Menor retalho que vale guardar: ainda rende uma peça de 1 mm de altura. Abaixo disso é cavaco. */
+export const retalhoMinimoMm = (p: ParametrosCalculo) => r2(2 * p.tubo.sobremetalAxialMm + p.maquina.larguraCorteMm + 1);
+
+/**
+ * Plano de corte de um lote numa medida de bucha: quantas buchas são cortadas e os retalhos
+ * (comprimento → quantidade) que voltam ao estoque. Buchas cheias rendem `pecasPorBucha` peças;
+ * a última, se o lote não fechar, rende só o resto.
+ */
+export function planoDeCorte(comprimentoBuchaMm: number, comprimentoPorPecaMm: number, quantidade: number, minimoMm: number) {
+  const porBucha = Math.floor((comprimentoBuchaMm + 1e-9) / comprimentoPorPecaMm);
+  const cheias = Math.floor(quantidade / porBucha);
+  const resto = quantidade % porBucha;
+  const retalhos = new Map<number, number>();
+  const somar = (comp: number, n: number) => {
+    const c = r2(comp);
+    if (n > 0 && c >= minimoMm) retalhos.set(c, (retalhos.get(c) ?? 0) + n);
+  };
+  somar(comprimentoBuchaMm - porBucha * comprimentoPorPecaMm, cheias);
+  if (resto) somar(comprimentoBuchaMm - resto * comprimentoPorPecaMm, 1);
+  return { buchasCortadas: cheias + (resto ? 1 : 0), retalhos: [...retalhos].map(([comprimentoMm, quantidade]) => ({ comprimentoMm, quantidade })) };
+}
+
+/**
+ * Baixa do estoque as buchas cortadas de cada item, devolve os retalhos e registra a movimentação
+ * em cotacao_baixas. Roda dentro da transação da conclusão: qualquer erro (bucha incompatível ou
+ * sem estoque) desfaz tudo.
+ */
+export async function baixarEstoque(
+  ex: Executor,
+  cotacao: { id: number; protocolo: string },
+  itens: BaixaItem[],
+  p: ParametrosCalculo,
+): Promise<void> {
+  for (const it of itens) {
+    if (it.buchaId == null) continue;
+    // FOR UPDATE: outra conclusão simultânea usando a mesma bucha espera esta terminar.
+    const l = await um<LinhaBucha>(`SELECT ${COLUNAS} FROM buchas WHERE id = $1 FOR UPDATE`, [it.buchaId], ex);
+    if (!l) throw new HttpError(404, `Item ${it.ordem}: bucha não encontrada no estoque.`);
+    const bucha = deLinha(l);
+    const opcao = buchasCompativeis(it.peca, [bucha], p).opcoes[0];
+    if (!opcao) throw new HttpError(400, `Item ${it.ordem}: a bucha ${descricaoBucha(bucha)} não atende as medidas/material da peça.`);
+    const plano = { buchasCortadas: opcao.buchasNecessarias, retalhos: opcao.retalhos };
+    if (bucha.quantidade < plano.buchasCortadas) {
+      throw new HttpError(
+        409,
+        `Item ${it.ordem}: estoque insuficiente da bucha ${descricaoBucha(bucha)} (precisa ${plano.buchasCortadas}, há ${bucha.quantidade}).`,
+      );
+    }
+    await ex.query("UPDATE buchas SET quantidade = quantidade - $2, atualizado_em = now() WHERE id = $1", [bucha.id, plano.buchasCortadas]);
+
+    const gerados: RetalhoGerado[] = [];
+    for (const r of plano.retalhos) {
+      // Junta com uma linha de mesma medida, se houver; senão cadastra o retalho.
+      const mesma = await um<{ id: number }>(
+        `SELECT id FROM buchas
+          WHERE material = $1 AND abs(d_interno_mm - $2) < 0.005 AND abs(d_externo_mm - $3) < 0.005 AND abs(comprimento_mm - $4) < 0.005
+          ORDER BY id LIMIT 1 FOR UPDATE`,
+        [bucha.material, bucha.dInternoMm, bucha.dExternoMm, r.comprimentoMm],
+        ex,
+      );
+      let id: number;
+      if (mesma) {
+        await ex.query("UPDATE buchas SET quantidade = quantidade + $2, atualizado_em = now() WHERE id = $1", [mesma.id, r.quantidade]);
+        id = mesma.id;
+      } else {
+        const nova = await um<{ id: number }>(
+          `INSERT INTO buchas (material, d_interno_mm, d_externo_mm, comprimento_mm, quantidade, observacao)
+           VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+          [bucha.material, bucha.dInternoMm, bucha.dExternoMm, r.comprimentoMm, r.quantidade, `Retalho de ${cotacao.protocolo}`],
+          ex,
+        );
+        id = nova!.id;
+      }
+      gerados.push({ buchaId: id, comprimentoMm: r.comprimentoMm, quantidade: r.quantidade });
+    }
+
+    await ex.query(
+      `INSERT INTO cotacao_baixas (cotacao_id, item_id, bucha_id, bucha_descricao, quantidade, retalhos)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [cotacao.id, it.itemId, bucha.id, descricaoBucha(bucha), plano.buchasCortadas, JSON.stringify(gerados)],
+    );
+  }
+}
+
+/**
+ * Desfaz as baixas ainda ativas da cotação: tira do estoque os retalhos gerados e devolve as
+ * buchas cortadas. Se um retalho já foi consumido por outra cotação, recusa (nada é alterado).
+ */
+export async function estornarEstoque(ex: Executor, cotacaoId: number): Promise<void> {
+  const baixas = await todos<{ id: number; bucha_id: number | null; quantidade: number; retalhos: RetalhoGerado[] }>(
+    "SELECT id, bucha_id, quantidade, retalhos FROM cotacao_baixas WHERE cotacao_id = $1 AND estornado_em IS NULL ORDER BY id FOR UPDATE",
+    [cotacaoId],
+    ex,
+  );
+  for (const b of baixas) {
+    for (const r of b.retalhos ?? []) {
+      const linha = await um<{ quantidade: number; material: string; d_interno_mm: number; d_externo_mm: number; comprimento_mm: number }>(
+        "SELECT quantidade, material, d_interno_mm, d_externo_mm, comprimento_mm FROM buchas WHERE id = $1 FOR UPDATE",
+        [r.buchaId],
+        ex,
+      );
+      if (!linha) continue; // retalho excluído do cadastro: não há o que tirar.
+      if (linha.quantidade < r.quantidade) {
+        const desc = descricaoBucha({
+          material: linha.material,
+          dInternoMm: linha.d_interno_mm,
+          dExternoMm: linha.d_externo_mm,
+          comprimentoMm: linha.comprimento_mm,
+        });
+        throw new HttpError(
+          409,
+          `Não dá para estornar: o retalho ${desc} gerado por esta cotação já foi usado (há ${linha.quantidade}, precisa ${r.quantidade}). Ajuste o estoque manualmente.`,
+        );
+      }
+      await ex.query("UPDATE buchas SET quantidade = quantidade - $2, atualizado_em = now() WHERE id = $1", [r.buchaId, r.quantidade]);
+      // Retalho zerado que nenhuma baixa ativa usa: sai do cadastro em vez de ficar como linha vazia.
+      await ex.query(
+        `DELETE FROM buchas b
+          WHERE b.id = $1 AND b.quantidade = 0 AND b.observacao LIKE 'Retalho de %'
+            AND NOT EXISTS (SELECT 1 FROM cotacao_baixas x WHERE x.bucha_id = b.id AND x.estornado_em IS NULL)`,
+        [r.buchaId],
+      );
+    }
+    // Bucha excluída do cadastro depois da baixa (bucha_id NULL): não há onde devolver; só marca o estorno.
+    if (b.bucha_id != null) {
+      await ex.query("UPDATE buchas SET quantidade = quantidade + $2, atualizado_em = now() WHERE id = $1", [b.bucha_id, b.quantidade]);
+    }
+    await ex.query("UPDATE cotacao_baixas SET estornado_em = now() WHERE id = $1", [b.id]);
+  }
 }

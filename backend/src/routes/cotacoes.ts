@@ -1,9 +1,9 @@
 import { Router } from "express";
 import { calcularCotacao } from "../calculo/motor.ts";
-import { buchasCompativeis, listarBuchas } from "../calculo/buchas.ts";
+import { baixarEstoque, buchasCompativeis, estornarEstoque, listarBuchas, type BaixaItem } from "../calculo/buchas.ts";
 import { carregarParametros } from "../calculo/repositorio.ts";
 import { pool, todos, transacao, um, type Executor } from "../db.ts";
-import type { AnexoResumo, Canal, Cotacao, CotacaoHistorico, CotacaoItem, StatusCotacao, Unidade } from "../types/models.ts";
+import type { AnexoResumo, Canal, Cotacao, CotacaoBaixa, CotacaoHistorico, CotacaoItem, StatusCotacao, Unidade } from "../types/models.ts";
 import { arquivosDe, descartarArquivos, salvarAnexos, upload } from "../upload.ts";
 import { exigir, HttpError, lerPayload, obj, rota, somenteAdmin, txt, validarEmail } from "../util.ts";
 
@@ -22,7 +22,7 @@ async function proximoProtocolo(ex: Executor = pool): Promise<string> {
 
 const CANAIS = new Set<unknown>(["email", "whatsapp"] satisfies Canal[]);
 const UNIDADES = new Set<unknown>(["mm", "pol"] satisfies Unidade[]);
-const STATUS = new Set<unknown>(["recebida", "aceita", "recusada"] satisfies StatusCotacao[]);
+const STATUS = new Set<unknown>(["recebida", "aceita", "recusada", "concluida"] satisfies StatusCotacao[]);
 
 router.get(
   "/proximo-protocolo",
@@ -119,8 +119,17 @@ router.post(
   }),
 );
 
+const pecaDoItem = (it: Omit<CotacaoItem, "calculo_json">) => ({
+  din: it.d_interno,
+  dout: it.d_externo,
+  h: it.altura,
+  unit: it.unidade,
+  material: it.material,
+  quantity: it.quantidade,
+});
+
 /**
- * Junta itens (com o cálculo já como objeto), anexos e histórico a cada cotação.
+ * Junta itens (com o cálculo já como objeto), anexos, histórico e baixas de estoque a cada cotação.
  * Cada item recebe também as buchas do estoque ATUAL compatíveis com as suas medidas.
  */
 async function comDetalhes(cotacoes: Cotacao[]) {
@@ -134,6 +143,7 @@ async function comDetalhes(cotacoes: Cotacao[]) {
     "SELECT * FROM cotacao_historico WHERE cotacao_id = ANY($1) ORDER BY cotacao_id, id DESC",
     [ids],
   );
+  const baixas = await todos<CotacaoBaixa>("SELECT * FROM cotacao_baixas WHERE cotacao_id = ANY($1) ORDER BY cotacao_id, id DESC", [ids]);
   const [{ parametros }, buchas] = await Promise.all([carregarParametros(), listarBuchas()]);
   return cotacoes.map((c) => ({
     ...c,
@@ -142,14 +152,11 @@ async function comDetalhes(cotacoes: Cotacao[]) {
       .map(({ calculo_json, ...it }) => ({
         ...it,
         calculo: calculo_json ?? null,
-        buchas: buchasCompativeis(
-          { din: it.d_interno, dout: it.d_externo, h: it.altura, unit: it.unidade, material: it.material, quantity: it.quantidade },
-          buchas,
-          parametros,
-        ),
+        buchas: buchasCompativeis(pecaDoItem(it), buchas, parametros),
       })),
     anexos: anexos.filter((a) => a.referencia_id === c.id).map(({ referencia_id: _, ...a }) => a),
     historico: historico.filter((h) => h.cotacao_id === c.id),
+    baixas: baixas.filter((b) => b.cotacao_id === c.id),
   }));
 }
 
@@ -171,7 +178,27 @@ router.get(
   }),
 );
 
-// Aceitar / recusar / reabrir um orçamento. Grava o status na cotação e registra no histórico.
+/** Lê de `body.buchas` ([{ itemId, buchaId | null }]) a bucha escolhida para cada item da cotação. */
+function escolhasDeBuchas(entrada: unknown, itens: CotacaoItem[]): BaixaItem[] {
+  if (!Array.isArray(entrada)) throw new HttpError(400, "Informe a bucha de cada item para concluir (ou null para não baixar).");
+  const porItem = new Map<number, number | null>();
+  for (const e of entrada.map(obj)) {
+    const itemId = Number(e.itemId);
+    const buchaId = e.buchaId == null || e.buchaId === "" ? null : Number(e.buchaId);
+    if (!itens.some((it) => it.id === itemId)) throw new HttpError(400, "Item inválido na escolha de buchas.");
+    if (buchaId !== null && !(Number.isInteger(buchaId) && buchaId > 0)) throw new HttpError(400, "Bucha inválida.");
+    porItem.set(itemId, buchaId);
+  }
+  return itens.map((it) => {
+    if (!porItem.has(it.id)) throw new HttpError(400, `Item ${it.ordem}: escolha a bucha (ou "não baixar").`);
+    return { itemId: it.id, ordem: it.ordem, peca: pecaDoItem(it), buchaId: porItem.get(it.id)! };
+  });
+}
+
+/**
+ * Aceitar / recusar / concluir / reabrir um orçamento. Grava o status e registra no histórico.
+ * Estoque de buchas: só "concluida" baixa (a partir de "aceita"); sair de "concluida" estorna.
+ */
 router.patch(
   "/:id/status",
   somenteAdmin,
@@ -179,22 +206,37 @@ router.patch(
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) throw new HttpError(400, "Cotação inválida.");
     const b = obj(req.body);
-    if (!STATUS.has(b.status)) throw new HttpError(400, "Status inválido: use 'aceita', 'recusada' ou 'recebida'.");
+    if (!STATUS.has(b.status)) throw new HttpError(400, "Status inválido: use 'aceita', 'recusada', 'concluida' ou 'recebida'.");
     const status = b.status as StatusCotacao;
     const motivo = txt(b.motivo, 1000) || null;
 
     await transacao(async (client) => {
       // FOR UPDATE: duas decisões simultâneas na mesma cotação ficam em fila.
-      const atual = await um<Pick<Cotacao, "status">>("SELECT status FROM cotacoes WHERE id = $1 FOR UPDATE", [id], client);
+      const atual = await um<Pick<Cotacao, "status" | "protocolo">>("SELECT status, protocolo FROM cotacoes WHERE id = $1 FOR UPDATE", [id], client);
       if (!atual) throw new HttpError(404, "Cotação não encontrada.");
       if (atual.status === status) throw new HttpError(409, "A cotação já está com esse status.");
+      if (status === "concluida" && atual.status !== "aceita") throw new HttpError(409, "Só é possível concluir um orçamento aceito.");
+
+      if (atual.status === "concluida") await estornarEstoque(client, id);
+      if (status === "concluida") {
+        const itens = await todos<CotacaoItem>("SELECT * FROM cotacao_itens WHERE cotacao_id = $1 ORDER BY ordem", [id], client);
+        const { parametros } = await carregarParametros();
+        await baixarEstoque(client, { id, protocolo: atual.protocolo }, escolhasDeBuchas(b.buchas, itens), parametros);
+      }
+
+      // Concluir / voltar de concluída não altera a data e a observação da decisão (aceite).
       await client.query(
         `UPDATE cotacoes
-            SET status = $2,
-                decidido_em = CASE WHEN $2 = 'recebida' THEN NULL ELSE now() END,
-                motivo_decisao = CASE WHEN $2 = 'recebida' THEN NULL ELSE $3 END
+            SET status = $2::text,
+                decidido_em = CASE WHEN $2::text = 'recebida' THEN NULL
+                                   WHEN $2::text = 'concluida' OR $4::text = 'concluida' THEN decidido_em
+                                   ELSE now() END,
+                motivo_decisao = CASE WHEN $2::text = 'recebida' THEN NULL
+                                      WHEN $2::text = 'concluida' OR $4::text = 'concluida' THEN motivo_decisao
+                                      ELSE $3::text END,
+                concluido_em = CASE WHEN $2::text = 'concluida' THEN now() ELSE NULL END
           WHERE id = $1`,
-        [id, status, motivo],
+        [id, status, motivo, atual.status],
       );
       await client.query(
         "INSERT INTO cotacao_historico (cotacao_id, status_anterior, status_novo, motivo) VALUES ($1, $2, $3, $4)",

@@ -29,8 +29,11 @@ export interface SolicitacaoUsinagem {
 export type Canal = "email" | "whatsapp";
 export type Unidade = "mm" | "pol";
 export type OrigemAnexo = "cotacao" | "usinagem";
-/** Situação do orçamento: recebida (pendente), aceita ou recusada no painel admin. */
-export type StatusCotacao = "recebida" | "aceita" | "recusada";
+/**
+ * Situação do orçamento no painel admin: recebida (pendente), aceita, recusada ou concluida.
+ * Só a conclusão baixa o estoque de buchas; sair de "concluida" estorna a baixa.
+ */
+export type StatusCotacao = "recebida" | "aceita" | "recusada" | "concluida";
 
 export interface Cotacao {
   id: number;
@@ -52,6 +55,22 @@ export interface Cotacao {
   /** Quando foi aceita/recusada (null enquanto pendente). */
   decidido_em: string | null;
   motivo_decisao: string | null;
+  /** Quando foi concluída (estoque baixado); null fora do status "concluida". */
+  concluido_em: string | null;
+}
+
+export interface CotacaoBaixa {
+  id: number;
+  cotacao_id: number;
+  item_id: number | null;
+  bucha_id: number | null;
+  bucha_descricao: string;
+  /** Buchas cortadas (saíram do estoque). */
+  quantidade: number;
+  /** Sobras devolvidas ao estoque como retalho. */
+  retalhos: { buchaId: number; comprimentoMm: number; quantidade: number }[];
+  criado_em: string;
+  estornado_em: string | null;
 }
 
 export interface CotacaoHistorico {
