@@ -18,6 +18,8 @@ export interface Bucha {
   quantidade: number;
   observacao: string | null;
   atualizadoEm: string;
+  /** Pedidos (cotações concluídas, não estornadas) produzidos com esta bucha. Só vem na listagem. */
+  pedidos?: number;
 }
 
 interface LinhaBucha {
@@ -29,6 +31,7 @@ interface LinhaBucha {
   quantidade: number;
   observacao: string | null;
   atualizado_em: string;
+  pedidos?: number;
 }
 
 const deLinha = (l: LinhaBucha): Bucha => ({
@@ -40,6 +43,7 @@ const deLinha = (l: LinhaBucha): Bucha => ({
   quantidade: l.quantidade,
   observacao: l.observacao,
   atualizadoEm: l.atualizado_em,
+  ...(l.pedidos !== undefined && { pedidos: Number(l.pedidos) }),
 });
 
 const MM_POR_POL = 25.4;
@@ -76,9 +80,87 @@ const COLUNAS = "id, material, d_interno_mm, d_externo_mm, comprimento_mm, quant
 
 export async function listarBuchas(): Promise<Bucha[]> {
   const linhas = await todos<LinhaBucha>(
-    `SELECT ${COLUNAS} FROM buchas ORDER BY material, d_interno_mm, d_externo_mm, comprimento_mm, id`,
+    `SELECT ${COLUNAS},
+            (SELECT count(DISTINCT cb.cotacao_id)::int FROM cotacao_baixas cb
+              WHERE cb.bucha_id = buchas.id AND cb.estornado_em IS NULL) AS pedidos
+       FROM buchas ORDER BY material, d_interno_mm, d_externo_mm, comprimento_mm, id`,
   );
   return linhas.map(deLinha);
+}
+
+/** Pedido que usou uma bucha: cada baixa de estoque (não estornada) feita ao concluir uma cotação. */
+export interface PedidoDaBucha {
+  baixaId: number;
+  cotacaoId: number;
+  protocolo: string;
+  empresa: string;
+  status: string;
+  concluidoEm: string | null;
+  baixadoEm: string;
+  buchasCortadas: number;
+  item: {
+    ordem: number;
+    perfil: string;
+    dInterno: string;
+    dExterno: string;
+    altura: string;
+    unidade: string;
+    quantidade: number;
+  } | null;
+}
+
+export async function pedidosDaBucha(id: number): Promise<PedidoDaBucha[]> {
+  const existe = await um<{ id: number }>("SELECT id FROM buchas WHERE id = $1", [id]);
+  if (!existe) throw new HttpError(404, "Bucha não encontrada.");
+  const linhas = await todos<{
+    baixa_id: number;
+    cotacao_id: number;
+    protocolo: string;
+    empresa: string;
+    status: string;
+    concluido_em: string | null;
+    criado_em: string;
+    quantidade: number;
+    ordem: number | null;
+    perfil: string | null;
+    d_interno: string | null;
+    d_externo: string | null;
+    altura: string | null;
+    unidade: string | null;
+    item_quantidade: number | null;
+  }>(
+    `SELECT cb.id AS baixa_id, c.id AS cotacao_id, c.protocolo, c.empresa, c.status, c.concluido_em,
+            cb.criado_em, cb.quantidade,
+            i.ordem, i.perfil, i.d_interno, i.d_externo, i.altura, i.unidade, i.quantidade AS item_quantidade
+       FROM cotacao_baixas cb
+       JOIN cotacoes c ON c.id = cb.cotacao_id
+       LEFT JOIN cotacao_itens i ON i.id = cb.item_id
+      WHERE cb.bucha_id = $1 AND cb.estornado_em IS NULL
+      ORDER BY cb.criado_em DESC, cb.id DESC`,
+    [id],
+  );
+  return linhas.map((l) => ({
+    baixaId: l.baixa_id,
+    cotacaoId: l.cotacao_id,
+    protocolo: l.protocolo,
+    empresa: l.empresa,
+    status: l.status,
+    concluidoEm: l.concluido_em,
+    baixadoEm: l.criado_em,
+    buchasCortadas: l.quantidade,
+    item:
+      l.ordem == null
+        ? null
+        : {
+            ordem: l.ordem,
+            perfil: l.perfil ?? "",
+            dInterno: l.d_interno ?? "",
+            dExterno: l.d_externo ?? "",
+            altura: l.altura ?? "",
+            unidade: l.unidade ?? "mm",
+            quantidade: l.item_quantidade ?? 0,
+          },
+  }));
 }
 
 export async function criarBucha(entrada: unknown): Promise<Bucha> {

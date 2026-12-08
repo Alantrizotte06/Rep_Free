@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { calcularCotacao, custoHoraMaquina, paraCliente, type ItemEntrada } from "../calculo/motor.ts";
 import { ParametrosInvalidos } from "../calculo/parametros.ts";
-import { atualizarBucha, buchasCompativeis, criarBucha, excluirBucha, listarBuchas } from "../calculo/buchas.ts";
+import { atualizarBucha, buchasCompativeis, criarBucha, excluirBucha, listarBuchas, pedidosDaBucha } from "../calculo/buchas.ts";
 import { carregarParametros, restaurarPadrao, salvarParametros } from "../calculo/repositorio.ts";
 import { HttpError, obj, rota, somenteAdmin, txt } from "../util.ts";
 
@@ -90,6 +90,14 @@ router.get(
   somenteAdmin,
   rota(async (_req, res) => {
     res.json(await listarBuchas());
+  }),
+);
+
+router.get(
+  "/buchas/:id/pedidos",
+  somenteAdmin,
+  rota(async (req, res) => {
+    res.json(await pedidosDaBucha(idDe(req.params.id)));
   }),
 );
 
