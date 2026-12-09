@@ -32,10 +32,11 @@ export type OrigemCotacao = "site" | "admin";
 export type Unidade = "mm" | "pol";
 export type OrigemAnexo = "cotacao" | "usinagem";
 /**
- * Situação do orçamento no painel admin: recebida (pendente), aceita, recusada ou concluida.
+ * Situação do orçamento no painel admin: recebida (pendente), aceita, aguardando_material (aceita, mas
+ * sem bucha em estoque: esperando reposição), recusada ou concluida.
  * Só a conclusão baixa o estoque de buchas; sair de "concluida" estorna a baixa.
  */
-export type StatusCotacao = "recebida" | "aceita" | "recusada" | "concluida";
+export type StatusCotacao = "recebida" | "aceita" | "aguardando_material" | "recusada" | "concluida";
 
 export interface Cotacao {
   id: number;

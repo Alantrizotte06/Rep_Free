@@ -1143,16 +1143,21 @@ const ORDENS = [
 const STATUS = {
   recebida: { rotulo: "Pendente", tom: "neutro", icone: "hourglass_empty" },
   aceita: { rotulo: "Aceito", tom: "verde", icone: "check_circle" },
+  aguardando_material: { rotulo: "Aguardando material", tom: "ambar", icone: "inventory" },
   recusada: { rotulo: "Recusado", tom: "vermelho", icone: "cancel" },
   concluida: { rotulo: "Concluído", tom: "azul", icone: "task_alt" },
 };
 const infoStatus = (s) => STATUS[s] || STATUS.recebida;
 /** Ordem das colunas do kanban. */
-const ORDEM_STATUS = ["recebida", "aceita", "concluida", "recusada"];
-/** Mudanças de status permitidas (o servidor só aceita concluir a partir de "aceita"). */
+const ORDEM_STATUS = ["recebida", "aceita", "aguardando_material", "concluida", "recusada"];
+/**
+ * Mudanças de status permitidas (iguais às do servidor). "Aguardando material" = aceito, mas sem bucha
+ * em estoque: quando a reposição chega, volta para aceito ou é concluído direto.
+ */
 const TRANSICOES = {
   recebida: ["aceita", "recusada"],
-  aceita: ["recebida", "concluida"],
+  aceita: ["recebida", "aguardando_material", "concluida"],
+  aguardando_material: ["aceita", "recebida", "concluida"],
   concluida: ["aceita", "recebida"],
   recusada: ["recebida"],
 };
@@ -1164,6 +1169,7 @@ function confirmacaoStatus(c, para) {
   if (para === "recusada") return `Recusar o orçamento ${c.protocolo}?`;
   if (para === "recebida") return `Reabrir o orçamento ${c.protocolo} como pendente?${estorno}`;
   if (para === "aceita" && c.status === "concluida") return `Reabrir a produção do orçamento ${c.protocolo}?${estorno}`;
+  if (para === "aceita" && c.status === "aguardando_material") return `O material do orçamento ${c.protocolo} chegou? Ele volta para aceito.`;
   return null;
 }
 
@@ -1235,7 +1241,13 @@ function DecisaoCotacao({ c, token, onAtualizada, concluirAoAbrir = false }) {
   const [escolhas, setEscolhas] = useState({});
   const pendente = !c.status || c.status === "recebida";
   const aceita = c.status === "aceita";
+  const aguardando = c.status === "aguardando_material";
+  /** Aceito ou aguardando material: pode ser concluído (com a escolha das buchas). */
+  const emProducao = aceita || aguardando;
   const concluida = c.status === "concluida";
+  const [marcandoEspera, setMarcandoEspera] = useState(false);
+  /** Última entrada em "aguardando material" (o histórico vem do mais recente para o mais antigo). */
+  const espera = aguardando ? c.historico?.find((h) => h.status_novo === "aguardando_material") : null;
   const baixasAtivas = (c.baixas || []).filter((b) => !b.estornado_em);
 
   function abrirConclusao() {
@@ -1245,7 +1257,7 @@ function DecisaoCotacao({ c, token, onAtualizada, concluirAoAbrir = false }) {
   }
   // Card solto na coluna "Concluído" do kanban: já abre a escolha das buchas.
   useEffect(() => {
-    if (concluirAoAbrir && c.status === "aceita") abrirConclusao();
+    if (concluirAoAbrir && (c.status === "aceita" || c.status === "aguardando_material")) abrirConclusao();
   }, [concluirAoAbrir]);
 
   async function decidir(status) {
@@ -1263,6 +1275,7 @@ function DecisaoCotacao({ c, token, onAtualizada, concluirAoAbrir = false }) {
       onAtualizada(await adminApi.decidirCotacao(token, c.id, status, motivo.trim() || undefined, buchas));
       setMotivo("");
       setConcluindo(false);
+      setMarcandoEspera(false);
     } catch (err) {
       setErro(err.message);
     } finally {
@@ -1290,7 +1303,9 @@ function DecisaoCotacao({ c, token, onAtualizada, concluirAoAbrir = false }) {
       className={`rounded-xl border p-4 space-y-3 ${
         concluida
           ? "border-sky-500/30 bg-sky-500/5"
-          : aceita
+          : aguardando
+            ? "border-amber-500/30 bg-amber-500/5"
+            : aceita
             ? "border-secondary/30 bg-secondary/5"
             : c.status === "recusada"
               ? "border-urgent-red/30 bg-urgent-red/5"
@@ -1305,7 +1320,7 @@ function DecisaoCotacao({ c, token, onAtualizada, concluirAoAbrir = false }) {
         <SeloStatus status={c.status} />
         {!pendente && c.decidido_em && (
           <span className="text-xs text-on-surface-variant">
-            {concluida ? "Aceito" : info.rotulo} em {dataBr(c.decidido_em)}
+            {concluida || aguardando ? "Aceito" : info.rotulo} em {dataBr(c.decidido_em)}
           </span>
         )}
         {concluida && c.concluido_em && <span className="text-xs text-on-surface-variant">· Concluído em {dataBr(c.concluido_em)}</span>}
@@ -1338,7 +1353,17 @@ function DecisaoCotacao({ c, token, onAtualizada, concluirAoAbrir = false }) {
         </div>
       )}
 
-      {aceita && concluindo && (
+      {aguardando && espera && (
+        <p className="flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
+          <Icone nome="inventory" className="text-[18px] mt-px" />
+          <span>
+            Aguardando reposição de material desde <strong>{dataBr(espera.criado_em)}</strong>
+            {espera.motivo && <>: {espera.motivo}</>}
+          </span>
+        </p>
+      )}
+
+      {emProducao && concluindo && (
         <div className="space-y-3 rounded-lg border border-border-subtle bg-surface-card p-3">
           <EscolhaBuchas itens={c.itens} escolhas={escolhas} setEscolha={(id, v) => setEscolhas((e) => ({ ...e, [id]: v }))} />
           {campoMotivo("Ex.: peças entregues / NF 1234…")}
@@ -1347,6 +1372,21 @@ function DecisaoCotacao({ c, token, onAtualizada, concluirAoAbrir = false }) {
               <Icone nome={enviando === "concluida" ? "progress_activity" : "task_alt"} className={`text-[18px] ${girando("concluida")}`} />
               Concluir e baixar estoque
             </button>
+            {aceita && (
+              <button
+                type="button"
+                className={botaoSecundario}
+                onClick={() => {
+                  setConcluindo(false);
+                  setMarcandoEspera(true);
+                }}
+                disabled={!!enviando}
+                title="Sem bucha em estoque para algum item"
+              >
+                <Icone nome="inventory" className="text-[18px]" />
+                Sem bucha: aguardar material
+              </button>
+            )}
             <button type="button" className={botaoSecundario} onClick={() => setConcluindo(false)} disabled={!!enviando}>
               Cancelar
             </button>
@@ -1354,11 +1394,53 @@ function DecisaoCotacao({ c, token, onAtualizada, concluirAoAbrir = false }) {
         </div>
       )}
 
-      {aceita && !concluindo && (
+      {aceita && marcandoEspera && (
+        <div className="space-y-3 rounded-lg border border-amber-500/30 bg-surface-card p-3">
+          <p className="text-sm text-on-surface">
+            O orçamento vai para a coluna <strong>Aguardando material</strong> até a reposição das buchas. Nada é baixado do estoque.
+          </p>
+          {campoMotivo("Ex.: falta bucha PU Ø60 × Ø80, pedido ao fornecedor com previsão para 15/12…")}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={botaoPrimario} onClick={() => decidir("aguardando_material")} disabled={!!enviando}>
+              <Icone
+                nome={enviando === "aguardando_material" ? "progress_activity" : "inventory"}
+                className={`text-[18px] ${girando("aguardando_material")}`}
+              />
+              Marcar como aguardando material
+            </button>
+            <button type="button" className={botaoSecundario} onClick={() => setMarcandoEspera(false)} disabled={!!enviando}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {aguardando && !concluindo && (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={botaoPrimario} onClick={abrirConclusao} disabled={!!enviando}>
+            <Icone nome="task_alt" className="text-[18px]" />
+            Material chegou: concluir
+          </button>
+          <button type="button" className={botaoSecundario} onClick={() => decidir("aceita")} disabled={!!enviando}>
+            <Icone nome={enviando === "aceita" ? "progress_activity" : "undo"} className={`text-[18px] ${girando("aceita")}`} />
+            Voltar para aceito
+          </button>
+          <button type="button" className={botaoSecundario} onClick={() => decidir("recebida")} disabled={!!enviando}>
+            <Icone nome={enviando === "recebida" ? "progress_activity" : "undo"} className={`text-[18px] ${girando("recebida")}`} />
+            Reabrir como pendente
+          </button>
+        </div>
+      )}
+
+      {aceita && !concluindo && !marcandoEspera && (
         <div className="flex flex-wrap gap-2">
           <button type="button" className={botaoPrimario} onClick={abrirConclusao} disabled={!!enviando}>
             <Icone nome="task_alt" className="text-[18px]" />
             Concluir orçamento
+          </button>
+          <button type="button" className={botaoSecundario} onClick={() => setMarcandoEspera(true)} disabled={!!enviando}>
+            <Icone nome="inventory" className="text-[18px]" />
+            Aguardar material
           </button>
           <button type="button" className={botaoSecundario} onClick={() => decidir("recebida")} disabled={!!enviando}>
             <Icone nome={enviando === "recebida" ? "progress_activity" : "undo"} className={`text-[18px] ${girando("recebida")}`} />
@@ -1823,6 +1905,7 @@ function VisaoTabela({ lista, ordem, setOrdem, onAbrir }) {
 const FUNDO_COLUNA = {
   recebida: "border-t-on-surface-variant/40",
   aceita: "border-t-secondary",
+  aguardando_material: "border-t-amber-500",
   concluida: "border-t-sky-500",
   recusada: "border-t-urgent-red",
 };
@@ -1849,10 +1932,16 @@ function VisaoKanban({ lista, token, onAtualizada, onAbrir }) {
     if (para === "concluida") return onAbrir(c, true);
     const pergunta = confirmacaoStatus(c, para);
     if (pergunta && !window.confirm(pergunta)) return;
+    // Aguardar material: pede (opcional) qual bucha falta / previsão; fica registrado no histórico.
+    let motivo;
+    if (para === "aguardando_material") {
+      motivo = window.prompt(`${c.protocolo}: qual material está faltando? (opcional, ex.: bucha PU Ø60 × Ø80, previsão 15/12)`, "");
+      if (motivo === null) return;
+    }
     setMovendo(c.id);
     setErro(null);
     try {
-      onAtualizada(await adminApi.decidirCotacao(token, c.id, para));
+      onAtualizada(await adminApi.decidirCotacao(token, c.id, para, motivo?.trim() || undefined));
     } catch (err) {
       setErro(`${c.protocolo}: ${err.message}`);
     } finally {
@@ -1864,8 +1953,8 @@ function VisaoKanban({ lista, token, onAtualizada, onAbrir }) {
     <div className="space-y-3">
       {erro && <Alerta ok={false}>{erro}</Alerta>}
       <p className="text-xs text-on-surface-variant">
-        <Icone nome="drag_indicator" className="text-[14px] align-[-2px]" /> Arraste os cartões entre as colunas para mudar a situação. Concluir
-        abre a escolha das buchas a baixar do estoque.
+        <Icone nome="drag_indicator" className="text-[14px] align-[-2px]" /> Arraste os cartões entre as colunas para mudar a situação. Sem bucha em
+        estoque? Mova para "Aguardando material" até a reposição. Concluir abre a escolha das buchas a baixar do estoque.
       </p>
       <div className="relative grid grid-flow-col auto-cols-[minmax(240px,1fr)] gap-3 overflow-x-auto overscroll-x-contain snap-x snap-mandatory sm:snap-none pb-2 [&>section]:snap-start">
         {colunas.map(({ st, cards }) => {
@@ -2435,6 +2524,7 @@ function AbaCotacoes({ token, parametros }) {
       margemPct: valor ? (valor - custo) / valor : null,
       analise: lista.length - calculadas.length,
       aceitas: lista.filter((c) => c.status === "aceita").length,
+      aguardando: lista.filter((c) => c.status === "aguardando_material").length,
       concluidas: lista.filter((c) => c.status === "concluida").length,
       recusadas: lista.filter((c) => c.status === "recusada").length,
       ticket: calculadas.length ? valor / calculadas.length : null,
@@ -2460,7 +2550,7 @@ function AbaCotacoes({ token, parametros }) {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Kpi destaque rotulo="Valor estimado" valor={brl(resumo.valor)} icone="payments" detalhe={`Ticket médio ${brl(resumo.ticket)}`} />
         <Kpi rotulo="Margem bruta" valor={brl(resumo.margem)} icone="trending_up" detalhe={`${pct(resumo.margemPct)} sobre o valor`} />
-        <Kpi rotulo="Cotações" valor={fmt(resumo.total, 0)} icone="request_quote" detalhe={`${resumo.aceitas} aceitas · ${resumo.concluidas} concluídas · ${resumo.recusadas} recusadas${filtrando ? ` · de ${cotacoes.length}` : ""}`} />
+        <Kpi rotulo="Cotações" valor={fmt(resumo.total, 0)} icone="request_quote" detalhe={`${resumo.aceitas} aceitas · ${resumo.aguardando} aguardando material · ${resumo.concluidas} concluídas · ${resumo.recusadas} recusadas${filtrando ? ` · de ${cotacoes.length}` : ""}`} />
         <Kpi rotulo="Sob análise" valor={fmt(resumo.analise, 0)} icone="engineering" detalhe="sem preço automático" />
       </div>
 

@@ -21,7 +21,15 @@ async function proximoProtocolo(ex: Executor = pool): Promise<string> {
 }
 
 const UNIDADES = new Set<unknown>(["mm", "pol"] satisfies Unidade[]);
-const STATUS = new Set<unknown>(["recebida", "aceita", "recusada", "concluida"] satisfies StatusCotacao[]);
+const STATUS = new Set<unknown>(["recebida", "aceita", "aguardando_material", "recusada", "concluida"] satisfies StatusCotacao[]);
+/** Mudanças de status permitidas (de → para). "aguardando_material" é um orçamento aceito parado por falta de bucha. */
+const TRANSICOES: Record<StatusCotacao, StatusCotacao[]> = {
+  recebida: ["aceita", "recusada"],
+  aceita: ["recebida", "aguardando_material", "concluida"],
+  aguardando_material: ["aceita", "recebida", "concluida"],
+  concluida: ["aceita", "recebida"],
+  recusada: ["recebida"],
+};
 
 router.get(
   "/proximo-protocolo",
@@ -241,7 +249,7 @@ function escolhasDeBuchas(entrada: unknown, itens: CotacaoItem[]): BaixaItem[] {
 
 /**
  * Aceitar / recusar / concluir / reabrir um orçamento. Grava o status e registra no histórico.
- * Estoque de buchas: só "concluida" baixa (a partir de "aceita"); sair de "concluida" estorna.
+ * Estoque de buchas: só "concluida" baixa (a partir de "aceita" ou "aguardando_material"); sair de "concluida" estorna.
  */
 router.patch(
   "/:id/status",
@@ -250,7 +258,7 @@ router.patch(
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) throw new HttpError(400, "Cotação inválida.");
     const b = obj(req.body);
-    if (!STATUS.has(b.status)) throw new HttpError(400, "Status inválido: use 'aceita', 'recusada', 'concluida' ou 'recebida'.");
+    if (!STATUS.has(b.status)) throw new HttpError(400, "Status inválido: use 'aceita', 'aguardando_material', 'recusada', 'concluida' ou 'recebida'.");
     const status = b.status as StatusCotacao;
     const motivo = txt(b.motivo, 1000) || null;
 
@@ -259,7 +267,9 @@ router.patch(
       const atual = await um<Pick<Cotacao, "status" | "protocolo">>("SELECT status, protocolo FROM cotacoes WHERE id = $1 FOR UPDATE", [id], client);
       if (!atual) throw new HttpError(404, "Cotação não encontrada.");
       if (atual.status === status) throw new HttpError(409, "A cotação já está com esse status.");
-      if (status === "concluida" && atual.status !== "aceita") throw new HttpError(409, "Só é possível concluir um orçamento aceito.");
+      if (status === "concluida" && !TRANSICOES[atual.status]?.includes(status))
+        throw new HttpError(409, "Só é possível concluir um orçamento aceito ou aguardando material.");
+      if (!TRANSICOES[atual.status]?.includes(status)) throw new HttpError(409, "Mudança de status não permitida.");
 
       if (atual.status === "concluida") await estornarEstoque(client, id);
       if (status === "concluida") {
@@ -268,15 +278,18 @@ router.patch(
         await baixarEstoque(client, { id, protocolo: atual.protocolo }, escolhasDeBuchas(b.buchas, itens), parametros);
       }
 
-      // Concluir / voltar de concluída não altera a data e a observação da decisão (aceite).
+      // Concluir, aguardar material ou voltar deles não altera a data e a observação da decisão (aceite):
+      // a observação dessas etapas fica só no histórico.
       await client.query(
         `UPDATE cotacoes
             SET status = $2::text,
                 decidido_em = CASE WHEN $2::text = 'recebida' THEN NULL
-                                   WHEN $2::text = 'concluida' OR $4::text = 'concluida' THEN decidido_em
+                                   WHEN $2::text IN ('concluida', 'aguardando_material')
+                                     OR $4::text IN ('concluida', 'aguardando_material') THEN decidido_em
                                    ELSE now() END,
                 motivo_decisao = CASE WHEN $2::text = 'recebida' THEN NULL
-                                      WHEN $2::text = 'concluida' OR $4::text = 'concluida' THEN motivo_decisao
+                                      WHEN $2::text IN ('concluida', 'aguardando_material')
+                                        OR $4::text IN ('concluida', 'aguardando_material') THEN motivo_decisao
                                       ELSE $3::text END,
                 concluido_em = CASE WHEN $2::text = 'concluida' THEN now() ELSE NULL END
           WHERE id = $1`,
