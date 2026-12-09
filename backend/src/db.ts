@@ -227,6 +227,9 @@ const ESQUEMA = `
   -- Bancos em que a tabela foi criada antes da coluna de retalhos.
   ALTER TABLE cotacao_baixas ADD COLUMN IF NOT EXISTS retalhos jsonb NOT NULL DEFAULT '[]';
 
+  -- Onde a cotação foi aberta: 'site' (página de Orçamento) ou 'admin' (painel). Mesma sequência de protocolo.
+  ALTER TABLE cotacoes ADD COLUMN IF NOT EXISTS origem text NOT NULL DEFAULT 'site';
+
   CREATE INDEX IF NOT EXISTS idx_itens_cotacao ON cotacao_itens(cotacao_id);
   CREATE INDEX IF NOT EXISTS idx_historico_cotacao ON cotacao_historico(cotacao_id);
   CREATE INDEX IF NOT EXISTS idx_anexos_ref ON anexos(origem, referencia_id);

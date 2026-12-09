@@ -3,9 +3,9 @@ import { calcularCotacao } from "../calculo/motor.ts";
 import { baixarEstoque, buchasCompativeis, estornarEstoque, listarBuchas, type BaixaItem } from "../calculo/buchas.ts";
 import { carregarParametros } from "../calculo/repositorio.ts";
 import { pool, todos, transacao, um, type Executor } from "../db.ts";
-import type { AnexoResumo, Canal, Cotacao, CotacaoBaixa, CotacaoHistorico, CotacaoItem, StatusCotacao, Unidade } from "../types/models.ts";
+import type { AnexoResumo, Canal, Cotacao, OrigemCotacao, CotacaoBaixa, CotacaoHistorico, CotacaoItem, StatusCotacao, Unidade } from "../types/models.ts";
 import { arquivosDe, descartarArquivos, salvarAnexos, upload } from "../upload.ts";
-import { exigir, HttpError, lerPayload, obj, rota, somenteAdmin, txt, validarEmail } from "../util.ts";
+import { exigir, HttpError, lerPayload, obj, rota, somenteAdmin, txt, validarEmail, type Payload } from "../util.ts";
 
 const router = Router();
 
@@ -20,7 +20,6 @@ async function proximoProtocolo(ex: Executor = pool): Promise<string> {
   return `${prefixo}${String((r?.ultimo || 0) + 1).padStart(5, "0")}`;
 }
 
-const CANAIS = new Set<unknown>(["email", "whatsapp"] satisfies Canal[]);
 const UNIDADES = new Set<unknown>(["mm", "pol"] satisfies Unidade[]);
 const STATUS = new Set<unknown>(["recebida", "aceita", "recusada", "concluida"] satisfies StatusCotacao[]);
 
@@ -31,6 +30,105 @@ router.get(
   }),
 );
 
+/** Canais de contato. O site só envia "email" ou "whatsapp"; no painel também há telefone e presencial. */
+const CANAIS_SITE = new Set<unknown>(["email", "whatsapp"] satisfies Canal[]);
+const CANAIS_ADMIN = new Set<unknown>(["email", "whatsapp", "telefone", "presencial"] satisfies Canal[]);
+
+/**
+ * Valida, calcula e grava uma cotação (itens + anexos) com o próximo protocolo da sequência.
+ * Usada pela página de Orçamento e pelo painel admin: a numeração CQ-AAAA-NNNNN é uma só.
+ */
+async function registrarCotacao(b: Payload, files: Express.Multer.File[], origem: OrigemCotacao) {
+  const cliente = obj(b.cliente);
+  const condicoes = obj(b.condicoes);
+  const itens = Array.isArray(b.itens) ? b.itens.map(obj) : [];
+
+  if (origem === "site") {
+    exigir(cliente, ["empresa", "nome", "email", "telefone"]);
+    validarEmail(txt(cliente.email));
+  } else {
+    // Cotação aberta pela equipe (telefone, balcão...): basta um meio de contato.
+    exigir(cliente, ["empresa", "nome"]);
+    if (!txt(cliente.email) && !txt(cliente.telefone)) throw new HttpError(400, "Informe o e-mail ou o telefone do cliente.");
+    if (txt(cliente.email)) validarEmail(txt(cliente.email));
+  }
+  if (itens.length === 0) throw new HttpError(400, "Adicione pelo menos um item à cotação.");
+  if (itens.length > 200) throw new HttpError(400, "Quantidade de itens excede o limite.");
+  for (const [i, it] of itens.entries()) {
+    const d = parseFloat(String(it.din ?? "").replace(",", "."));
+    const D = parseFloat(String(it.dout ?? "").replace(",", "."));
+    if (Number.isFinite(d) && Number.isFinite(D) && d >= D) {
+      throw new HttpError(400, `Item ${i + 1}: o Ø interno deve ser menor que o Ø externo. Corrija as medidas e envie novamente.`);
+    }
+  }
+  const canais = origem === "site" ? CANAIS_SITE : CANAIS_ADMIN;
+  const canal = canais.has(b.canal) ? (b.canal as Canal) : "email";
+  const urgencia = txt(b.urgencia, 50) || "Padrão";
+
+  // Custo e preço calculados no servidor (nunca confiamos em valores enviados pelo navegador)
+  const calculo = calcularCotacao(itens, (await carregarParametros()).parametros, urgencia);
+
+  return transacao(async (client) => {
+    // Serializa a numeração: duas cotações simultâneas (site ou painel) não recebem o mesmo protocolo.
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('cotacoes_protocolo'))");
+    const protocolo = await proximoProtocolo(client);
+    const r = await client.query<{ id: number }>(
+      `INSERT INTO cotacoes
+         (protocolo, canal, empresa, nome, email, telefone, pressao, temperatura, fluido, urgencia, autoriza_proforma,
+          valor_estimado, custo_estimado, origem)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id`,
+      [
+        protocolo,
+        canal,
+        txt(cliente.empresa, 200),
+        txt(cliente.nome, 200),
+        txt(cliente.email, 200),
+        txt(cliente.telefone, 50),
+        txt(condicoes.pressao, 100),
+        txt(condicoes.temperatura, 100),
+        txt(condicoes.fluido, 200),
+        urgencia,
+        b.autorizaProforma === false ? 0 : 1,
+        calculo.total,
+        calculo.custoTotal,
+        origem,
+      ],
+    );
+    const id = r.rows[0]!.id;
+    for (const [i, it] of itens.entries()) {
+      const d = calculo.itens[i]!;
+      await client.query(
+        `INSERT INTO cotacao_itens
+           (cotacao_id, ordem, perfil, descricao, badge, d_interno, d_externo, altura, unidade, material, quantidade,
+            status_calculo, custo_material, custo_operacao, custo_total, preco_unitario, preco_total, calculo_json)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
+        [
+          id,
+          i + 1,
+          txt(it.profile, 100) || "Não informado",
+          txt(it.description, 200),
+          txt(it.badge, 50),
+          txt(it.din, 50),
+          txt(it.dout, 50),
+          txt(it.h, 50),
+          UNIDADES.has(it.unit) ? (it.unit as Unidade) : "mm",
+          txt(it.material, 200),
+          d.quantidade,
+          d.status,
+          d.lote?.custoMaterial ?? null,
+          d.lote?.custoOperacao ?? null,
+          d.lote?.custoTotal ?? null,
+          d.porPeca?.precoUnitario ?? null,
+          d.lote?.precoTotal ?? null,
+          JSON.stringify(d),
+        ],
+      );
+    }
+    await salvarAnexos(client, "cotacao", id, files);
+    return { id, protocolo };
+  });
+}
+
 // Portal de Cotação Multi-Itens (página Orçamento)
 router.post(
   "/",
@@ -38,91 +136,30 @@ router.post(
   rota(async (req, res) => {
     const files = arquivosDe(req);
     try {
-      const b = lerPayload(req);
-      const cliente = obj(b.cliente);
-      const condicoes = obj(b.condicoes);
-      const itens = Array.isArray(b.itens) ? b.itens.map(obj) : [];
-
-      exigir(cliente, ["empresa", "nome", "email", "telefone"]);
-      validarEmail(txt(cliente.email));
-      if (itens.length === 0) throw new HttpError(400, "Adicione pelo menos um item à cotação.");
-      if (itens.length > 200) throw new HttpError(400, "Quantidade de itens excede o limite.");
-      for (const [i, it] of itens.entries()) {
-        const d = parseFloat(String(it.din ?? "").replace(",", "."));
-        const D = parseFloat(String(it.dout ?? "").replace(",", "."));
-        if (Number.isFinite(d) && Number.isFinite(D) && d >= D) {
-          throw new HttpError(400, `Item ${i + 1}: o Ø interno deve ser menor que o Ø externo. Corrija as medidas e envie novamente.`);
-        }
-      }
-      const canal = CANAIS.has(b.canal) ? (b.canal as Canal) : "email";
-      const urgencia = txt(b.urgencia, 50) || "Padrão";
-
-      // Custo e preço calculados no servidor (nunca confiamos em valores enviados pelo navegador)
-      const calculo = calcularCotacao(itens, (await carregarParametros()).parametros, urgencia);
-
-      const resultado = await transacao(async (client) => {
-        // Serializa a numeração: duas cotações simultâneas não recebem o mesmo protocolo.
-        await client.query("SELECT pg_advisory_xact_lock(hashtext('cotacoes_protocolo'))");
-        const protocolo = await proximoProtocolo(client);
-        const r = await client.query<{ id: number }>(
-          `INSERT INTO cotacoes
-             (protocolo, canal, empresa, nome, email, telefone, pressao, temperatura, fluido, urgencia, autoriza_proforma,
-              valor_estimado, custo_estimado)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
-          [
-            protocolo,
-            canal,
-            txt(cliente.empresa, 200),
-            txt(cliente.nome, 200),
-            txt(cliente.email, 200),
-            txt(cliente.telefone, 50),
-            txt(condicoes.pressao, 100),
-            txt(condicoes.temperatura, 100),
-            txt(condicoes.fluido, 200),
-            urgencia,
-            b.autorizaProforma === false ? 0 : 1,
-            calculo.total,
-            calculo.custoTotal,
-          ],
-        );
-        const id = r.rows[0]!.id;
-        for (const [i, it] of itens.entries()) {
-          const d = calculo.itens[i]!;
-          await client.query(
-            `INSERT INTO cotacao_itens
-               (cotacao_id, ordem, perfil, descricao, badge, d_interno, d_externo, altura, unidade, material, quantidade,
-                status_calculo, custo_material, custo_operacao, custo_total, preco_unitario, preco_total, calculo_json)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)`,
-            [
-              id,
-              i + 1,
-              txt(it.profile, 100) || "Não informado",
-              txt(it.description, 200),
-              txt(it.badge, 50),
-              txt(it.din, 50),
-              txt(it.dout, 50),
-              txt(it.h, 50),
-              UNIDADES.has(it.unit) ? (it.unit as Unidade) : "mm",
-              txt(it.material, 200),
-              d.quantidade,
-              d.status,
-              d.lote?.custoMaterial ?? null,
-              d.lote?.custoOperacao ?? null,
-              d.lote?.custoTotal ?? null,
-              d.porPeca?.precoUnitario ?? null,
-              d.lote?.precoTotal ?? null,
-              JSON.stringify(d),
-            ],
-          );
-        }
-        await salvarAnexos(client, "cotacao", id, files);
-        return { id, protocolo };
-      });
-      res.status(201).json(resultado);
+      res.status(201).json(await registrarCotacao(lerPayload(req), files, "site"));
     } catch (err) {
       descartarArquivos(files);
       throw err;
     }
+  }),
+);
+
+// Cotação aberta pela equipe no painel admin: mesma sequência de protocolo da página de Orçamento.
+router.post(
+  "/admin",
+  somenteAdmin,
+  upload.array("arquivos"),
+  rota(async (req, res) => {
+    const files = arquivosDe(req);
+    let id: number;
+    try {
+      ({ id } = await registrarCotacao(lerPayload(req), files, "admin"));
+    } catch (err) {
+      descartarArquivos(files);
+      throw err;
+    }
+    const c = await um<Cotacao>("SELECT * FROM cotacoes WHERE id = $1", [id]);
+    res.status(201).json((await comDetalhes([c!]))[0]);
   }),
 );
 

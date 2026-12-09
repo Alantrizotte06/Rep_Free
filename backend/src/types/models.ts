@@ -26,7 +26,9 @@ export interface SolicitacaoUsinagem {
   criado_em: string;
 }
 
-export type Canal = "email" | "whatsapp";
+export type Canal = "email" | "whatsapp" | "telefone" | "presencial";
+/** Onde a cotação foi aberta: pela página de Orçamento (cliente) ou pelo painel admin (equipe). */
+export type OrigemCotacao = "site" | "admin";
 export type Unidade = "mm" | "pol";
 export type OrigemAnexo = "cotacao" | "usinagem";
 /**
@@ -57,6 +59,7 @@ export interface Cotacao {
   motivo_decisao: string | null;
   /** Quando foi concluída (estoque baixado); null fora do status "concluida". */
   concluido_em: string | null;
+  origem: OrigemCotacao;
 }
 
 export interface CotacaoBaixa {
