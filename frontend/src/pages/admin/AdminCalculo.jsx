@@ -2005,10 +2005,12 @@ function VisaoKanban({ lista, token, onAtualizada, onAbrir }) {
                 sobre === st ? "border-secondary/60 bg-secondary/10 ring-2 ring-secondary/30" : destino ? "border-secondary/30 border-dashed" : "border-border-subtle"
               } ${bloqueado ? "opacity-50" : ""}`}
             >
-              <header className="flex items-center gap-2 px-3 pt-3 pb-2">
-                <SeloStatus status={st} />
-                <span className="font-label-code text-xs font-bold text-on-surface-variant">{cards.length}</span>
-                <span className="ml-auto font-label-code text-xs font-bold tabular-nums text-on-surface">{brl(valor)}</span>
+              <header className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 pt-3 pb-2">
+                <span className="flex min-w-0 items-center gap-2">
+                  <SeloStatus status={st} />
+                  <span className="font-label-code text-xs font-bold text-on-surface-variant">{cards.length}</span>
+                </span>
+                <span className="ml-auto shrink-0 whitespace-nowrap font-label-code text-xs font-bold tabular-nums text-on-surface">{brl(valor)}</span>
               </header>
               <div className="flex-1 space-y-2 px-2 pb-2">
                 {cards.length === 0 && (
