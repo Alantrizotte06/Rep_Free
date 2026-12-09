@@ -135,7 +135,7 @@ function CampoNumero({ rotulo, unidade, value, onChange }) {
   );
 }
 
-function Selo({ children, tom = "neutro", icone }) {
+function Selo({ children, tom = "neutro", icone, className = "" }) {
   const tons = {
     neutro: "bg-surface-container-low text-on-surface-variant ring-border-precision/60",
     verde: "bg-secondary/10 text-secondary ring-secondary/20",
@@ -144,9 +144,9 @@ function Selo({ children, tom = "neutro", icone }) {
     azul: "bg-sky-500/10 text-sky-700 ring-sky-500/25 dark:text-sky-300",
   };
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${tons[tom]}`}>
-      {icone && <Icone nome={icone} className="text-[14px]" />}
-      {children}
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${tons[tom]} ${className}`}>
+      {icone && <Icone nome={icone} className="shrink-0 text-[14px]" />}
+      <span className="min-w-0 truncate">{children}</span>
     </span>
   );
 }
@@ -1173,10 +1173,10 @@ function confirmacaoStatus(c, para) {
   return null;
 }
 
-function SeloStatus({ status }) {
+function SeloStatus({ status, className }) {
   const i = infoStatus(status);
   return (
-    <Selo tom={i.tom} icone={i.icone}>
+    <Selo tom={i.tom} icone={i.icone} className={className}>
       {i.rotulo}
     </Selo>
   );
@@ -2005,10 +2005,10 @@ function VisaoKanban({ lista, token, onAtualizada, onAbrir }) {
                 sobre === st ? "border-secondary/60 bg-secondary/10 ring-2 ring-secondary/30" : destino ? "border-secondary/30 border-dashed" : "border-border-subtle"
               } ${bloqueado ? "opacity-50" : ""}`}
             >
-              <header className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 pt-3 pb-2">
+              <header className="flex items-center gap-2 px-3 pt-3 pb-2" title={info.rotulo}>
                 <span className="flex min-w-0 items-center gap-2">
-                  <SeloStatus status={st} />
-                  <span className="font-label-code text-xs font-bold text-on-surface-variant">{cards.length}</span>
+                  <SeloStatus status={st} className="min-w-0 max-w-full" />
+                  <span className="shrink-0 font-label-code text-xs font-bold text-on-surface-variant">{cards.length}</span>
                 </span>
                 <span className="ml-auto shrink-0 whitespace-nowrap font-label-code text-xs font-bold tabular-nums text-on-surface">{brl(valor)}</span>
               </header>
