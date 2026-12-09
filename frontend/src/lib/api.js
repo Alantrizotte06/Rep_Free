@@ -7,11 +7,11 @@ async function request(path, options) {
 }
 
 /** Envia JSON + arquivos opcionais como multipart/form-data. */
-function multipart(path, payload, files = []) {
+function multipart(path, payload, files = [], token) {
   const fd = new FormData();
   fd.append("data", JSON.stringify(payload));
   for (const f of files) fd.append("arquivos", f);
-  return request(path, { method: "POST", body: fd });
+  return request(path, { method: "POST", body: fd, ...(token ? auth(token) : {}) });
 }
 
 const json = (method, body, token) => ({
@@ -52,6 +52,10 @@ export const adminApi = {
   atualizarBucha: (token, id, bucha) => request(`/calculo/buchas/${id}`, json("PUT", bucha, token)),
   excluirBucha: (token, id) => request(`/calculo/buchas/${id}`, json("DELETE", undefined, token)),
   cotacoes: (token) => request("/cotacoes", auth(token)),
+  /** Próximo protocolo da sequência (a mesma usada pela página de Orçamento). */
+  proximoProtocolo: () => request("/cotacoes/proximo-protocolo"),
+  /** Abre uma cotação pelo painel (cliente, itens e anexos); devolve a cotação completa, já com o protocolo. */
+  criarCotacao: (token, payload, files) => multipart("/cotacoes/admin", payload, files, token),
   /**
    * Aceita, recusa, conclui ou reabre (status "recebida") um orçamento; devolve a cotação atualizada.
    * Para "concluida", `buchas` = [{ itemId, buchaId | null }]: a conclusão baixa essas buchas do estoque.

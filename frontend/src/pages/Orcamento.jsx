@@ -514,6 +514,18 @@ export default function Orcamento() {
     }
     carregarProximoProtocolo();
   }, [carregarProximoProtocolo, conclusaoSalva]);
+  // A sequência é compartilhada com o painel admin (cotações abertas pela equipe): enquanto o
+  // cliente preenche, o número exibido acompanha o banco. O definitivo vem na resposta do envio.
+  useEffect(() => {
+    if (enviada) return;
+    const timer = setInterval(carregarProximoProtocolo, 30_000);
+    const aoVoltar = () => document.visibilityState === "visible" && carregarProximoProtocolo();
+    document.addEventListener("visibilitychange", aoVoltar);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", aoVoltar);
+    };
+  }, [enviada, carregarProximoProtocolo]);
 
   // Preço estimado (material + operação da CNC), recalculado no servidor a cada mudança nos itens/urgência
   useEffect(() => {

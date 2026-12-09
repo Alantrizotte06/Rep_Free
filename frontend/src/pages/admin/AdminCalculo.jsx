@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import usePageMeta from "../../hooks/usePageMeta";
 import { adminApi } from "../../lib/api";
+import { mascararTelefone, propsTelefone } from "../../lib/telefone";
 import ThemeToggle from "../../components/ThemeToggle";
 
 const CHAVE_TOKEN = "admin-token";
@@ -230,13 +231,13 @@ function useSobreposicao(onFechar) {
 }
 
 /** Pop-up centralizado (no celular, sobe da parte de baixo da tela). */
-function Modal({ titulo, descricao, icone, onFechar, children }) {
+function Modal({ titulo, descricao, icone, onFechar, children, largo = false }) {
   useSobreposicao(onFechar);
   // Portal: ancestrais com transform (animações de entrada) prenderiam o position: fixed.
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4" role="dialog" aria-modal="true" aria-label={titulo}>
       <button type="button" aria-label="Fechar" tabIndex={-1} className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onFechar} />
-      <div className="relative flex max-h-[92dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl border border-border-subtle bg-surface-card shadow-2xl">
+      <div className={`relative flex max-h-[92dvh] w-full ${largo ? "max-w-4xl" : "max-w-xl"} flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl border border-border-subtle bg-surface-card shadow-2xl`}>
         <header className="flex items-start gap-3 border-b border-border-subtle px-5 py-4">
           {icone && (
             <span className="grid place-items-center w-10 h-10 shrink-0 rounded-xl bg-secondary/10 text-secondary ring-1 ring-secondary/15">
@@ -1465,12 +1466,16 @@ function DetalheCotacao({ c, token, onAtualizada, concluirAoAbrir, onRecolher })
         <Painel titulo="Cliente" icone="person">
           <InfoLinha icone="badge">{c.nome}</InfoLinha>
           <InfoLinha icone="mail">
-            <a className="text-secondary hover:underline" href={`mailto:${c.email}?subject=${encodeURIComponent(`Cotação ${c.protocolo}`)}`}>
-              {c.email}
-            </a>
+            {c.email ? (
+              <a className="text-secondary hover:underline" href={`mailto:${c.email}?subject=${encodeURIComponent(`Cotação ${c.protocolo}`)}`}>
+                {c.email}
+              </a>
+            ) : (
+              "—"
+            )}
           </InfoLinha>
           <InfoLinha icone="call">
-            {c.telefone}
+            {c.telefone || "—"}
             {telefoneDigitos.length >= 10 && (
               <a
                 className="ml-2 text-xs font-semibold text-secondary hover:underline"
@@ -1484,6 +1489,11 @@ function DetalheCotacao({ c, token, onAtualizada, concluirAoAbrir, onRecolher })
           </InfoLinha>
         </Painel>
         <Painel titulo="Condições de operação" icone="tune">
+          {c.origem === "admin" && (
+            <div className="mb-2">
+              <SeloOrigem />
+            </div>
+          )}
           <dl>
             <Dado rotulo="Pressão">{c.pressao || "—"}</Dado>
             <Dado rotulo="Temperatura">{c.temperatura || "—"}</Dado>
@@ -1566,7 +1576,14 @@ const VISOES = [
 ];
 const CHAVE_VISAO = "admin-cotacoes-visao";
 const margemDe = (c) => (c.valor_estimado != null && c.custo_estimado != null ? c.valor_estimado - c.custo_estimado : null);
-const nomeCanal = (c) => (c === "whatsapp" ? "WhatsApp" : c === "email" ? "E-mail" : c);
+const CANAIS = {
+  email: ["E-mail", "mail"],
+  whatsapp: ["WhatsApp", "chat"],
+  telefone: ["Telefone", "call"],
+  presencial: ["Presencial", "storefront"],
+};
+const nomeCanal = (c) => CANAIS[c]?.[0] || c;
+const iconeCanal = (c) => CANAIS[c]?.[1] || "mail";
 
 function SeletorVisao({ visao, setVisao }) {
   return (
@@ -1654,6 +1671,7 @@ function VisaoLista({ lista, token, onAtualizada }) {
                       Análise técnica
                     </Selo>
                   )}
+                  {c.origem === "admin" && <SeloOrigem />}
                 </div>
                 <p className="mt-0.5 truncate font-headline-sm text-base font-bold text-on-surface">{c.empresa}</p>
                 <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-on-surface-variant">
@@ -1666,8 +1684,8 @@ function VisaoLista({ lista, token, onAtualizada }) {
                     {c.itens.length} {c.itens.length === 1 ? "item" : "itens"}
                   </span>
                   <span className="inline-flex items-center gap-1">
-                    <Icone nome={c.canal === "whatsapp" ? "chat" : "mail"} className="text-[14px]" />
-                    {c.canal === "whatsapp" ? "WhatsApp" : c.canal === "email" ? "E-mail" : c.canal}
+                    <Icone nome={iconeCanal(c.canal)} className="text-[14px]" />
+                    {nomeCanal(c.canal)}
                   </span>
                   {c.anexos?.length > 0 && (
                     <span className="inline-flex items-center gap-1">
@@ -2018,7 +2036,316 @@ function GavetaCotacao({ c, token, onAtualizada, concluir, onFechar }) {
   );
 }
 
-function AbaCotacoes({ token }) {
+// ---------------------------------------------------------------------------------------------
+// Nova cotação aberta pelo painel (mesma sequência de protocolo da página de Orçamento)
+// ---------------------------------------------------------------------------------------------
+
+function SeloOrigem() {
+  return (
+    <Selo tom="azul" icone="admin_panel_settings">
+      Aberta no painel
+    </Selo>
+  );
+}
+
+const MATERIAL_AVALIAR = "Técnico Avaliar / Não sei o material";
+let proximaChaveItem = 1;
+const itemNovo = (parametros, base = {}) => ({
+  chave: proximaChaveItem++,
+  profile: parametros.perfis[0]?.nome || "",
+  material: parametros.materiais[0]?.nome || MATERIAL_AVALIAR,
+  din: "",
+  dout: "",
+  h: "",
+  unit: "mm",
+  quantity: "1",
+  ...base,
+});
+const erroDoItem = (it) => {
+  const d = n(it.din);
+  const D = n(it.dout);
+  return it.din !== "" && it.dout !== "" && d >= D ? "Ø interno deve ser menor que o Ø externo." : null;
+};
+
+/** Protocolo que a próxima cotação vai receber (site ou painel), atualizado enquanto o formulário está aberto. */
+function useProximoProtocolo() {
+  const [protocolo, setProtocolo] = useState(null);
+  useEffect(() => {
+    let ativo = true;
+    const buscar = () =>
+      adminApi
+        .proximoProtocolo()
+        .then((r) => ativo && setProtocolo(r.protocolo))
+        .catch(() => {});
+    buscar();
+    const timer = setInterval(buscar, 15_000);
+    window.addEventListener("focus", buscar);
+    return () => {
+      ativo = false;
+      clearInterval(timer);
+      window.removeEventListener("focus", buscar);
+    };
+  }, []);
+  return protocolo;
+}
+
+function NovaCotacao({ token, parametros, onCriada, onFechar }) {
+  const protocoloPrevisto = useProximoProtocolo();
+  const [cliente, setCliente] = useState({ empresa: "", nome: "", email: "", telefone: "" });
+  const [canal, setCanal] = useState("telefone");
+  const [urgencia, setUrgencia] = useState(Object.keys(parametros.comercial.urgencia)[0] || "Padrão");
+  const [condicoes, setCondicoes] = useState({ pressao: "", temperatura: "", fluido: "" });
+  const [itens, setItens] = useState(() => [itemNovo(parametros)]);
+  const [arquivos, setArquivos] = useState([]);
+  const [estimativa, setEstimativa] = useState(null);
+  const [erro, setErro] = useState(null);
+  const [salvando, setSalvando] = useState(false);
+
+  const setCampoCliente = (k, v) => setCliente((c) => ({ ...c, [k]: v }));
+  const setCondicao = (k, v) => setCondicoes((c) => ({ ...c, [k]: v }));
+  const setItem = (chave, k, v) => setItens((lista) => lista.map((it) => (it.chave === chave ? { ...it, [k]: v } : it)));
+  const semChave = (lista) => lista.map(({ chave: _, ...it }) => it);
+
+  // Preço estimado de cada item (mesmo cálculo do servidor), recalculado ao editar.
+  useEffect(() => {
+    const prontos = itens.every((it) => it.din !== "" && it.dout !== "" && it.h !== "" && !erroDoItem(it));
+    if (!prontos) return setEstimativa(null);
+    let ativo = true;
+    const timer = setTimeout(() => {
+      adminApi
+        .simular(token, { urgencia, itens: semChave(itens) })
+        .then((r) => ativo && setEstimativa({ ...r, para: itens }))
+        .catch(() => ativo && setEstimativa(null));
+    }, 300);
+    return () => {
+      ativo = false;
+      clearTimeout(timer);
+    };
+  }, [token, itens, urgencia]);
+  const estimativaAtual = estimativa?.para === itens ? estimativa : null;
+
+  async function salvar(e) {
+    e.preventDefault();
+    setErro(null);
+    if (!cliente.empresa.trim() || !cliente.nome.trim()) return setErro("Informe a empresa e o nome do contato.");
+    if (!cliente.email.trim() && !cliente.telefone.trim()) return setErro("Informe o e-mail ou o telefone do cliente.");
+    const invalido = itens.findIndex((it) => it.din === "" || it.dout === "" || it.h === "" || erroDoItem(it));
+    if (invalido >= 0) return setErro(`Item ${invalido + 1}: ${erroDoItem(itens[invalido]) || "preencha Ø interno, Ø externo e altura."}`);
+    setSalvando(true);
+    try {
+      const c = await adminApi.criarCotacao(
+        token,
+        { canal, cliente, condicoes, urgencia, autorizaProforma: true, itens: semChave(itens) },
+        arquivos,
+      );
+      onCriada(c);
+    } catch (err) {
+      setErro(err.message);
+      setSalvando(false);
+    }
+  }
+
+  return (
+    <Modal
+      largo
+      titulo="Nova cotação"
+      descricao={protocoloPrevisto ? `Protocolo previsto: ${protocoloPrevisto} (confirmado ao salvar)` : "Numeração da mesma sequência da página de Orçamento"}
+      icone="note_add"
+      onFechar={onFechar}
+    >
+      <form className="space-y-5" onSubmit={salvar}>
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border-subtle bg-surface-slate/70 px-4 py-3">
+          <Icone nome="tag" className="text-[20px] text-secondary" />
+          <span className="text-sm text-on-surface-variant">Próximo número da sequência:</span>
+          <span className="font-label-code text-sm font-bold tracking-wide text-secondary">{protocoloPrevisto || "…"}</span>
+          <span className="w-full text-xs text-on-surface-variant">
+            Site e painel compartilham a numeração: se um cliente enviar uma cotação antes de você salvar, esta recebe o número seguinte.
+          </span>
+        </div>
+
+        <fieldset className="space-y-3">
+          <legend className={rotuloCampo}>Cliente</legend>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {[
+              ["empresa", "Empresa / CNPJ *"],
+              ["nome", "Contato *"],
+              ["email", "E-mail"],
+            ].map(([k, rotulo]) => (
+              <label key={k} className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-on-surface-variant">{rotulo}</span>
+                <input
+                  className={input}
+                  type={k === "email" ? "email" : "text"}
+                  value={cliente[k]}
+                  onChange={(e) => setCampoCliente(k, e.target.value)}
+                />
+              </label>
+            ))}
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-medium text-on-surface-variant">Telefone / WhatsApp</span>
+              <input
+                className={input}
+                {...propsTelefone}
+                value={cliente.telefone}
+                onChange={(e) => {
+                  mascararTelefone(e);
+                  setCampoCliente("telefone", e.target.value);
+                }}
+              />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-medium text-on-surface-variant">Canal do pedido</span>
+              <select className={input} value={canal} onChange={(e) => setCanal(e.target.value)}>
+                {Object.entries(CANAIS).map(([id, [rotulo]]) => (
+                  <option key={id} value={id}>
+                    {rotulo}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-medium text-on-surface-variant">Urgência</span>
+              <select className={input} value={urgencia} onChange={(e) => setUrgencia(e.target.value)}>
+                {Object.keys(parametros.comercial.urgencia).map((u) => (
+                  <option key={u}>{u}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset className="space-y-3">
+          <legend className={rotuloCampo}>Condições de operação</legend>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {[
+              ["pressao", "Pressão"],
+              ["temperatura", "Temperatura"],
+              ["fluido", "Fluido"],
+            ].map(([k, rotulo]) => (
+              <label key={k} className="flex flex-col gap-1.5">
+                <span className="text-xs font-medium text-on-surface-variant">{rotulo}</span>
+                <input className={input} value={condicoes[k]} onChange={(e) => setCondicao(k, e.target.value)} />
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset className="space-y-3">
+          <legend className={rotuloCampo}>Itens ({itens.length})</legend>
+          {itens.map((it, i) => {
+            const est = estimativaAtual?.itens?.[i];
+            const erroItem = erroDoItem(it);
+            return (
+              <div key={it.chave} className="rounded-xl border border-border-subtle bg-surface-slate/50 p-3 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-label-code text-xs font-bold text-on-surface">Item #{String(i + 1).padStart(2, "0")}</span>
+                  <div className="flex items-center gap-2">
+                    {est &&
+                      (est.status === "calculado" ? (
+                        <span className="text-xs font-semibold text-secondary tabular-nums">
+                          {brl(est.lote?.precoTotal)} · {brl(est.porPeca?.precoUnitario)}/un
+                        </span>
+                      ) : (
+                        <Selo tom="ambar" icone="engineering">
+                          Análise técnica
+                        </Selo>
+                      ))}
+                    <button
+                      type="button"
+                      title="Duplicar item"
+                      aria-label={`Duplicar item ${i + 1}`}
+                      className="grid place-items-center w-8 h-8 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"
+                      onClick={() => setItens((lista) => [...lista.slice(0, i + 1), { ...it, chave: proximaChaveItem++ }, ...lista.slice(i + 1)])}
+                    >
+                      <Icone nome="content_copy" className="text-[16px]" />
+                    </button>
+                    <button
+                      type="button"
+                      title="Remover item"
+                      aria-label={`Remover item ${i + 1}`}
+                      disabled={itens.length === 1}
+                      className="grid place-items-center w-8 h-8 rounded-lg text-on-surface-variant hover:bg-urgent-red/10 hover:text-urgent-red disabled:opacity-30 disabled:pointer-events-none"
+                      onClick={() => setItens((lista) => lista.filter((x) => x.chave !== it.chave))}
+                    >
+                      <Icone nome="delete" className="text-[16px]" />
+                    </button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 md:grid-cols-6 gap-3 items-end">
+                  <label className="flex flex-col gap-1.5 col-span-2 md:col-span-3">
+                    <span className="text-xs font-medium text-on-surface-variant">Perfil</span>
+                    <select className={input} value={it.profile} onChange={(e) => setItem(it.chave, "profile", e.target.value)}>
+                      {parametros.perfis.map((p) => (
+                        <option key={p.nome}>{p.nome}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-1.5 col-span-2 md:col-span-3">
+                    <span className="text-xs font-medium text-on-surface-variant">Material</span>
+                    <select className={input} value={it.material} onChange={(e) => setItem(it.chave, "material", e.target.value)}>
+                      {parametros.materiais.map((m) => (
+                        <option key={m.nome}>{m.nome}</option>
+                      ))}
+                      <option>{MATERIAL_AVALIAR}</option>
+                    </select>
+                  </label>
+                  <CampoNumero rotulo="Ø interno" unidade={it.unit} value={it.din} onChange={(v) => setItem(it.chave, "din", v)} />
+                  <CampoNumero rotulo="Ø externo" unidade={it.unit} value={it.dout} onChange={(v) => setItem(it.chave, "dout", v)} />
+                  <CampoNumero rotulo="Altura" unidade={it.unit} value={it.h} onChange={(v) => setItem(it.chave, "h", v)} />
+                  <label className="flex flex-col justify-between gap-1.5">
+                    <span className="text-xs font-medium text-on-surface-variant">Unidade</span>
+                    <select className={input} value={it.unit} onChange={(e) => setItem(it.chave, "unit", e.target.value)}>
+                      <option value="mm">mm</option>
+                      <option value="pol">pol</option>
+                    </select>
+                  </label>
+                  <div className="col-span-2">
+                    <CampoNumero rotulo="Quantidade" unidade="pçs" value={it.quantity} onChange={(v) => setItem(it.chave, "quantity", v)} />
+                  </div>
+                </div>
+                {erroItem && <Alerta ok={false}>{erroItem}</Alerta>}
+              </div>
+            );
+          })}
+          <button type="button" className={`${botaoSecundario} w-full sm:w-auto border-dashed`} onClick={() => setItens((lista) => [...lista, itemNovo(parametros)])}>
+            <Icone nome="add" className="text-[18px]" /> Adicionar item
+          </button>
+        </fieldset>
+
+        <fieldset className="space-y-2">
+          <legend className={rotuloCampo}>Anexos (opcional)</legend>
+          <input
+            type="file"
+            multiple
+            className="block w-full text-sm text-on-surface-variant file:mr-3 file:h-9 file:rounded-lg file:border-0 file:bg-surface-container-low file:px-3 file:text-sm file:font-semibold file:text-on-surface hover:file:bg-surface-container"
+            onChange={(e) => setArquivos([...e.target.files])}
+          />
+        </fieldset>
+
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-border-subtle pt-4">
+          <p className="text-sm text-on-surface-variant">
+            Total estimado:{" "}
+            <strong className="text-on-surface tabular-nums">
+              {estimativaAtual ? (estimativaAtual.total != null ? brl(estimativaAtual.total) : "sob análise técnica") : "—"}
+            </strong>
+          </p>
+          <div className="flex gap-2">
+            <button type="button" className={botaoSecundario} onClick={onFechar} disabled={salvando}>
+              Cancelar
+            </button>
+            <button type="submit" className={botaoPrimario} disabled={salvando}>
+              <Icone nome={salvando ? "progress_activity" : "save"} className={`text-[18px] ${salvando ? "animate-spin" : ""}`} />
+              {salvando ? "Salvando…" : "Abrir cotação"}
+            </button>
+          </div>
+        </div>
+        {erro && <Alerta ok={false}>{erro}</Alerta>}
+      </form>
+    </Modal>
+  );
+}
+
+function AbaCotacoes({ token, parametros }) {
   const [cotacoes, setCotacoes] = useState(null);
   const [erro, setErro] = useState(null);
   const [busca, setBusca] = useState("");
@@ -2038,6 +2365,27 @@ function AbaCotacoes({ token }) {
   /** Cotação aberta no painel lateral (tabela/kanban); concluir = abrir já na escolha das buchas. */
   const [gaveta, setGaveta] = useState(null);
   const fecharGaveta = useCallback(() => setGaveta(null), []);
+  const [novaAberta, setNovaAberta] = useState(false);
+  const fecharNova = useCallback(() => setNovaAberta(false), []);
+  const [criada, setCriada] = useState(null);
+
+  /** Cotação aberta no painel: entra no topo da lista e abre o detalhe para seguir o fluxo (aceitar, concluir...). */
+  function aoCriar(c) {
+    setNovaAberta(false);
+    setCotacoes((lista) => [c, ...(lista || []).filter((x) => x.id !== c.id)]);
+    setCriada(c.protocolo);
+    setBusca("");
+    setSituacao("todas");
+    setUrgencia("todas");
+    setCanal("todos");
+    setGaveta({ id: c.id });
+  }
+  const botaoNova = (
+    <button type="button" className={botaoPrimario} onClick={() => setNovaAberta(true)}>
+      <Icone nome="note_add" className="text-[18px]" /> Nova cotação
+    </button>
+  );
+  const modalNova = novaAberta && <NovaCotacao token={token} parametros={parametros} onCriada={aoCriar} onFechar={fecharNova} />;
 
   const carregar = useCallback(() => {
     setRecarregando(true);
@@ -2096,7 +2444,14 @@ function AbaCotacoes({ token }) {
   if (erro && !cotacoes) return <Alerta ok={false}>{erro}</Alerta>;
   if (!cotacoes) return <Carregando texto="Carregando cotações…" />;
   if (cotacoes.length === 0)
-    return <Vazio icone="inbox" titulo="Nenhuma cotação recebida ainda" texto="As cotações enviadas pela página de Orçamento aparecem aqui." />;
+    return (
+      <>
+        <Vazio icone="inbox" titulo="Nenhuma cotação recebida ainda" texto="As cotações enviadas pela página de Orçamento ou abertas aqui no painel aparecem nesta aba.">
+          {botaoNova}
+        </Vazio>
+        {modalNova}
+      </>
+    );
 
   const filtrando = busca || urgencia !== "todas" || canal !== "todos" || situacao !== "todas";
 
@@ -2139,7 +2494,7 @@ function AbaCotacoes({ token }) {
             <option value="todos">Todo canal</option>
             {canais.map((c) => (
               <option key={c} value={c}>
-                {c === "whatsapp" ? "WhatsApp" : c === "email" ? "E-mail" : c}
+                {nomeCanal(c)}
               </option>
             ))}
           </select>
@@ -2162,9 +2517,13 @@ function AbaCotacoes({ token }) {
           <strong className="text-on-surface">{lista.length}</strong> {lista.length === 1 ? "cotação" : "cotações"}
           {filtrando && ` de ${cotacoes.length}`}
         </p>
-        <SeletorVisao visao={visao} setVisao={setVisao} />
+        <div className="flex flex-wrap items-center gap-2">
+          <SeletorVisao visao={visao} setVisao={setVisao} />
+          {botaoNova}
+        </div>
       </div>
 
+      {criada && <Alerta ok>Cotação {criada} aberta. A página de Orçamento segue a numeração a partir dela.</Alerta>}
       {erro && <Alerta ok={false}>{erro}</Alerta>}
 
       {lista.length === 0 ? (
@@ -2194,6 +2553,7 @@ function AbaCotacoes({ token }) {
           onFechar={fecharGaveta}
         />
       )}
+      {modalNova}
     </div>
   );
 }
@@ -2401,7 +2761,7 @@ export default function AdminCalculo() {
         </div>
       </section>
       <main className="max-w-7xl mx-auto px-4 sm:px-margin py-space-lg sm:py-space-xl">
-        {aba === "cotacoes" && <AbaCotacoes token={token} />}
+        {aba === "cotacoes" && <AbaCotacoes token={token} parametros={parametros} />}
         {aba === "parametros" && (
           <AbaParametros token={token} parametros={parametros} setParametros={setParametros} onSalvo={carregar} />
         )}
