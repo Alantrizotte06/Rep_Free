@@ -1232,6 +1232,15 @@ function EscolhaBuchas({ itens, escolhas, setEscolha }) {
   );
 }
 
+function AvisoMaterial({ children }) {
+  return (
+    <p role="status" className="flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-sm font-medium text-amber-800 dark:text-amber-200">
+      <Icone nome="inventory" className="text-[18px] mt-px" />
+      <span>{children}</span>
+    </p>
+  );
+}
+
 /** Aceitar / recusar / concluir o orçamento (grava no banco), histórico e baixas de estoque. */
 function DecisaoCotacao({ c, token, onAtualizada, concluirAoAbrir = false }) {
   const [motivo, setMotivo] = useState("");
@@ -1246,6 +1255,7 @@ function DecisaoCotacao({ c, token, onAtualizada, concluirAoAbrir = false }) {
   const emProducao = aceita || aguardando;
   const concluida = c.status === "concluida";
   const [marcandoEspera, setMarcandoEspera] = useState(false);
+  const [aviso, setAviso] = useState(null);
   /** Última entrada em "aguardando material" (o histórico vem do mais recente para o mais antigo). */
   const espera = aguardando ? c.historico?.find((h) => h.status_novo === "aguardando_material") : null;
   const baixasAtivas = (c.baixas || []).filter((b) => !b.estornado_em);
@@ -1271,8 +1281,12 @@ function DecisaoCotacao({ c, token, onAtualizada, concluirAoAbrir = false }) {
     }
     setEnviando(status);
     setErro(null);
+    setAviso(null);
     try {
-      onAtualizada(await adminApi.decidirCotacao(token, c.id, status, motivo.trim() || undefined, buchas));
+      const nova = await adminApi.decidirCotacao(token, c.id, status, motivo.trim() || undefined, buchas);
+      onAtualizada(nova);
+      if (status === "aceita" && nova.status === "aguardando_material")
+        setAviso("Orçamento aceito, mas não há bucha em estoque para todos os itens: ele foi movido para \"Aguardando material\".");
       setMotivo("");
       setConcluindo(false);
       setMarcandoEspera(false);
@@ -1352,6 +1366,8 @@ function DecisaoCotacao({ c, token, onAtualizada, concluirAoAbrir = false }) {
           </div>
         </div>
       )}
+
+      {aviso && <AvisoMaterial>{aviso}</AvisoMaterial>}
 
       {aguardando && espera && (
         <p className="flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
@@ -1919,6 +1935,7 @@ function VisaoKanban({ lista, token, onAtualizada, onAbrir }) {
   const [sobre, setSobre] = useState(null);
   const [movendo, setMovendo] = useState(null);
   const [erro, setErro] = useState(null);
+  const [aviso, setAviso] = useState(null);
 
   const colunas = useMemo(
     () => ORDEM_STATUS.map((st) => ({ st, cards: lista.filter((c) => (c.status || "recebida") === st) })),
@@ -1940,8 +1957,12 @@ function VisaoKanban({ lista, token, onAtualizada, onAbrir }) {
     }
     setMovendo(c.id);
     setErro(null);
+    setAviso(null);
     try {
-      onAtualizada(await adminApi.decidirCotacao(token, c.id, para, motivo?.trim() || undefined));
+      const nova = await adminApi.decidirCotacao(token, c.id, para, motivo?.trim() || undefined);
+      onAtualizada(nova);
+      if (para === "aceita" && nova.status === "aguardando_material")
+        setAviso(`${c.protocolo} foi aceito, mas não há bucha em estoque para todos os itens: foi movido para "Aguardando material".`);
     } catch (err) {
       setErro(`${c.protocolo}: ${err.message}`);
     } finally {
@@ -1952,9 +1973,10 @@ function VisaoKanban({ lista, token, onAtualizada, onAbrir }) {
   return (
     <div className="space-y-3">
       {erro && <Alerta ok={false}>{erro}</Alerta>}
+      {aviso && <AvisoMaterial>{aviso}</AvisoMaterial>}
       <p className="text-xs text-on-surface-variant">
-        <Icone nome="drag_indicator" className="text-[14px] align-[-2px]" /> Arraste os cartões entre as colunas para mudar a situação. Sem bucha em
-        estoque? Mova para "Aguardando material" até a reposição. Concluir abre a escolha das buchas a baixar do estoque.
+        <Icone nome="drag_indicator" className="text-[14px] align-[-2px]" /> Arraste os cartões entre as colunas para mudar a situação. Ao aceitar, se
+        faltar bucha em estoque, o cartão vai sozinho para "Aguardando material". Concluir abre a escolha das buchas a baixar do estoque.
       </p>
       <div className="relative grid grid-flow-col auto-cols-[minmax(240px,1fr)] gap-3 overflow-x-auto overscroll-x-contain snap-x snap-mandatory sm:snap-none pb-2 [&>section]:snap-start">
         {colunas.map(({ st, cards }) => {

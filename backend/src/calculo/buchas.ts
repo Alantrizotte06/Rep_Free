@@ -298,6 +298,39 @@ export function buchasCompativeis(peca: PecaBucha, buchas: Bucha[], p: Parametro
   };
 }
 
+/** Item que não tem bucha suficiente no estoque para o lote inteiro. */
+export interface FaltaMaterial {
+  ordem: number;
+  descricao: string;
+}
+
+/**
+ * Itens de um orçamento que o estoque ATUAL não atende. Os itens disputam o mesmo estoque: cada um
+ * reserva (na simulação) as buchas da melhor opção que ainda cobre o lote, e o seguinte vê o que sobrou.
+ * Itens sem medidas válidas (análise técnica) não entram: não dá para saber de qual bucha precisam.
+ */
+export function faltaDeMaterial(itens: { ordem: number; peca: PecaBucha }[], buchas: Bucha[], p: ParametrosCalculo): FaltaMaterial[] {
+  const restante = new Map(buchas.map((b) => [b.id, b.quantidade]));
+  const faltas: FaltaMaterial[] = [];
+  for (const { ordem, peca } of itens) {
+    const compat = buchasCompativeis(peca, buchas, p);
+    if (compat.status !== "ok") continue;
+    const escolhida = compat.opcoes.find((o) => (restante.get(o.id) ?? 0) * o.pecasPorBucha >= compat.quantidade);
+    if (escolhida) {
+      restante.set(escolhida.id, (restante.get(escolhida.id) ?? 0) - escolhida.buchasNecessarias);
+      continue;
+    }
+    const n = compat.necessario!;
+    faltas.push({
+      ordem,
+      descricao:
+        `${compat.material ?? "material a definir"} com Ø int. ≤ ${n.dInternoMaxMm} mm, Ø ext. ≥ ${n.dExternoMinMm} mm ` +
+        `para ${compat.quantidade} pç(s)`,
+    });
+  }
+  return faltas;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Movimentação de estoque (conclusão do orçamento)
 // ---------------------------------------------------------------------------------------------

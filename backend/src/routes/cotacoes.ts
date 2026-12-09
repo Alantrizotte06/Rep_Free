@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { calcularCotacao } from "../calculo/motor.ts";
-import { baixarEstoque, buchasCompativeis, estornarEstoque, listarBuchas, type BaixaItem } from "../calculo/buchas.ts";
+import { baixarEstoque, buchasCompativeis, estornarEstoque, faltaDeMaterial, listarBuchas, type BaixaItem } from "../calculo/buchas.ts";
 import { carregarParametros } from "../calculo/repositorio.ts";
 import { pool, todos, transacao, um, type Executor } from "../db.ts";
 import type { AnexoResumo, Canal, Cotacao, OrigemCotacao, CotacaoBaixa, CotacaoHistorico, CotacaoItem, StatusCotacao, Unidade } from "../types/models.ts";
@@ -248,8 +248,38 @@ function escolhasDeBuchas(entrada: unknown, itens: CotacaoItem[]): BaixaItem[] {
 }
 
 /**
+ * Grava uma mudança de status e registra no histórico. Concluir, aguardar material ou voltar deles não
+ * altera a data e a observação da decisão (aceite): a observação dessas etapas fica só no histórico.
+ */
+async function gravarStatus(client: Executor, id: number, de: StatusCotacao, para: StatusCotacao, motivo: string | null) {
+  await client.query(
+    `UPDATE cotacoes
+        SET status = $2::text,
+            decidido_em = CASE WHEN $2::text = 'recebida' THEN NULL
+                               WHEN $2::text IN ('concluida', 'aguardando_material')
+                                 OR $4::text IN ('concluida', 'aguardando_material') THEN decidido_em
+                               ELSE now() END,
+            motivo_decisao = CASE WHEN $2::text = 'recebida' THEN NULL
+                                  WHEN $2::text IN ('concluida', 'aguardando_material')
+                                    OR $4::text IN ('concluida', 'aguardando_material') THEN motivo_decisao
+                                  ELSE $3::text END,
+            concluido_em = CASE WHEN $2::text = 'concluida' THEN now() ELSE NULL END
+      WHERE id = $1`,
+    [id, para, motivo, de],
+  );
+  await client.query("INSERT INTO cotacao_historico (cotacao_id, status_anterior, status_novo, motivo) VALUES ($1, $2, $3, $4)", [
+    id,
+    de,
+    para,
+    motivo,
+  ]);
+}
+
+/**
  * Aceitar / recusar / concluir / reabrir um orçamento. Grava o status e registra no histórico.
  * Estoque de buchas: só "concluida" baixa (a partir de "aceita" ou "aguardando_material"); sair de "concluida" estorna.
+ * Aceitar um orçamento pendente confere o estoque: se algum item não tem bucha suficiente, ele é aceito e
+ * vai direto para "aguardando_material" (as duas etapas ficam no histórico).
  */
 router.patch(
   "/:id/status",
@@ -278,27 +308,22 @@ router.patch(
         await baixarEstoque(client, { id, protocolo: atual.protocolo }, escolhasDeBuchas(b.buchas, itens), parametros);
       }
 
-      // Concluir, aguardar material ou voltar deles não altera a data e a observação da decisão (aceite):
-      // a observação dessas etapas fica só no histórico.
-      await client.query(
-        `UPDATE cotacoes
-            SET status = $2::text,
-                decidido_em = CASE WHEN $2::text = 'recebida' THEN NULL
-                                   WHEN $2::text IN ('concluida', 'aguardando_material')
-                                     OR $4::text IN ('concluida', 'aguardando_material') THEN decidido_em
-                                   ELSE now() END,
-                motivo_decisao = CASE WHEN $2::text = 'recebida' THEN NULL
-                                      WHEN $2::text IN ('concluida', 'aguardando_material')
-                                        OR $4::text IN ('concluida', 'aguardando_material') THEN motivo_decisao
-                                      ELSE $3::text END,
-                concluido_em = CASE WHEN $2::text = 'concluida' THEN now() ELSE NULL END
-          WHERE id = $1`,
-        [id, status, motivo, atual.status],
-      );
-      await client.query(
-        "INSERT INTO cotacao_historico (cotacao_id, status_anterior, status_novo, motivo) VALUES ($1, $2, $3, $4)",
-        [id, atual.status, status, motivo],
-      );
+      await gravarStatus(client, id, atual.status, status, motivo);
+
+      // Aceite de um orçamento pendente: sem bucha suficiente para algum item → aguardando material.
+      if (status === "aceita" && atual.status === "recebida") {
+        const itens = await todos<CotacaoItem>("SELECT * FROM cotacao_itens WHERE cotacao_id = $1 ORDER BY ordem", [id], client);
+        const [{ parametros }, buchas] = await Promise.all([carregarParametros(), listarBuchas()]);
+        const faltas = faltaDeMaterial(
+          itens.map((it) => ({ ordem: it.ordem, peca: pecaDoItem(it) })),
+          buchas,
+          parametros,
+        );
+        if (faltas.length) {
+          const texto = `Automático: sem bucha em estoque — ${faltas.map((f) => `item ${f.ordem}: ${f.descricao}`).join("; ")}.`;
+          await gravarStatus(client, id, "aceita", "aguardando_material", txt(texto, 1000));
+        }
+      }
     });
     const c = await um<Cotacao>("SELECT * FROM cotacoes WHERE id = $1", [id]);
     res.json((await comDetalhes([c!]))[0]);
