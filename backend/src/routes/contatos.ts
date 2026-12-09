@@ -1,13 +1,14 @@
 import { Router } from "express";
 import { todos, um } from "../db.ts";
 import type { Contato } from "../types/models.ts";
-import { exigir, obj, rota, somenteAdmin, txt, validarEmail } from "../util.ts";
+import { exigir, obj, publica, rota, somenteAdmin, txt, validarEmail } from "../util.ts";
 
 const router = Router();
 
 // Formulário da página Contato
 router.post(
   "/",
+  publica,
   rota(async (req, res) => {
     const b = obj(req.body);
     exigir(b, ["nome", "email"]);

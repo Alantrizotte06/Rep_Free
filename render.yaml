@@ -21,3 +21,6 @@ services:
       # Senha do painel /admin/calculo
       - key: ADMIN_TOKEN
         sync: false
+      # "true" = só o painel admin (site público desligado, páginas redirecionam para /admin/calculo)
+      - key: SOMENTE_ADMIN
+        value: "false"

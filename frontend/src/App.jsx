@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { api } from "./lib/api";
 import Header from "./components/Header";
 import RouteEffects from "./components/RouteEffects";
 import Home from "./pages/Home";
@@ -19,13 +21,38 @@ const LEGACY = {
   "/contato.html": "/contato",
 };
 
+const PAINEL = "/admin/calculo";
+
 export default function App() {
   const { pathname } = useLocation();
+  // Modo somente admin (SOMENTE_ADMIN no servidor): o site público não é usado, tudo leva ao painel.
+  // Em produção o servidor já redireciona as páginas; aqui cobre o Vite e a navegação dentro do app.
+  const [somenteAdmin, setSomenteAdmin] = useState(false);
+  useEffect(() => {
+    api
+      .config()
+      .then((c) => setSomenteAdmin(!!c.somenteAdmin))
+      .catch(() => {});
+  }, []);
+  const noPainel = pathname.startsWith("/admin");
+
+  if (somenteAdmin) {
+    return (
+      <>
+        <RouteEffects />
+        <Routes>
+          <Route path={PAINEL} element={<AdminCalculo somenteAdmin />} />
+          <Route path="*" element={<Navigate to={PAINEL} replace />} />
+        </Routes>
+      </>
+    );
+  }
+
   return (
     <>
       <RouteEffects />
       {/* Cabeçalho fora das páginas: persiste entre rotas e anima a troca do item ativo. */}
-      {!pathname.startsWith("/admin") && <Header />}
+      {!noPainel && <Header />}
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/sobre" element={<Sobre />} />
@@ -33,7 +60,8 @@ export default function App() {
         <Route path="/usinagem" element={<Usinagem />} />
         <Route path="/orcamento" element={<Orcamento />} />
         <Route path="/contato" element={<Contato />} />
-        <Route path="/admin/calculo" element={<AdminCalculo />} />
+        <Route path={PAINEL} element={<AdminCalculo />} />
+        <Route path="/admin" element={<Navigate to={PAINEL} replace />} />
         {Object.entries(LEGACY).map(([from, to]) => (
           <Route key={from} path={from} element={<Navigate to={to} replace />} />
         ))}

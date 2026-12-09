@@ -76,8 +76,23 @@ npm start                # a API serve o site e a API na porta 3001
 Checagem de tipos do backend: `npm run typecheck`.
 
 Variáveis de ambiente do backend (`backend/.env`, ver `.env.example`): `DATABASE_URL` (obrigatória),
-`ADMIN_TOKEN`, e opcionais `DATABASE_SSL` (vazio = SSL ligado, exceto localhost), `DATABASE_POOL_MAX` (5),
+`ADMIN_TOKEN`, e opcionais `SOMENTE_ADMIN` (ver abaixo), `DATABASE_SSL` (vazio = SSL ligado, exceto localhost), `DATABASE_POOL_MAX` (5),
 `APP_TZ` (America/Sao_Paulo, fuso das datas exibidas), `PORT` (3001), `DATA_DIR` (backend/data) e `UPLOAD_DIR`.
+
+## Modo somente admin
+
+Para o cliente que vai usar **só o painel** (sem o site público e a página de Orçamento), defina
+`SOMENTE_ADMIN=true` no servidor. Nada muda no banco nem no painel em si:
+
+- toda página do site (`/`, `/orcamento`, `/contato.html`, ...) redireciona para `/admin/calculo`;
+- as rotas públicas (`POST /api/contatos`, `/api/usinagem`, `/api/cotacoes`, `/api/calculo/estimativa` e
+  `GET /api/cotacoes/proximo-protocolo`) passam a exigir `ADMIN_TOKEN`: ninguém envia formulários de fora;
+- o painel esconde o "Ver site", e os textos deixam de citar a página de Orçamento;
+- as cotações são abertas pelo botão **Nova cotação** da aba Cotações (cliente, itens, anexos), com a mesma
+  numeração `CQ-AAAA-NNNNN`, e seguem o fluxo normal (aceitar, aguardar material, concluir com baixa de buchas).
+
+`GET /api/config` informa o modo ao front (`{ "somenteAdmin": true }`). Sem a variável (ou `false`), tudo
+funciona como antes.
 
 ## Deploy no Render
 
@@ -139,6 +154,7 @@ painel com os números reais da empresa. O resultado do cálculo é gravado em `
 | Método | Rota                               | Descrição                                   |
 |--------|------------------------------------|---------------------------------------------|
 | GET    | `/api/health`                      | Health check (usado pelo Render)            |
+| GET    | `/api/config`                      | Modo do servidor (`somenteAdmin`)           |
 | POST   | `/api/contatos`                    | JSON do formulário de contato               |
 | POST   | `/api/usinagem`                    | multipart: campo `data` (JSON) + `arquivos` |
 | GET    | `/api/cotacoes/proximo-protocolo`  | Próximo protocolo disponível                |

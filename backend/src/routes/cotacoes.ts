@@ -5,7 +5,7 @@ import { carregarParametros } from "../calculo/repositorio.ts";
 import { pool, todos, transacao, um, type Executor } from "../db.ts";
 import type { AnexoResumo, Canal, Cotacao, OrigemCotacao, CotacaoBaixa, CotacaoHistorico, CotacaoItem, StatusCotacao, Unidade } from "../types/models.ts";
 import { arquivosDe, descartarArquivos, salvarAnexos, upload } from "../upload.ts";
-import { exigir, HttpError, lerPayload, obj, rota, somenteAdmin, txt, validarEmail, type Payload } from "../util.ts";
+import { exigir, HttpError, lerPayload, obj, publica, rota, somenteAdmin, txt, validarEmail, type Payload } from "../util.ts";
 
 const router = Router();
 
@@ -33,6 +33,7 @@ const TRANSICOES: Record<StatusCotacao, StatusCotacao[]> = {
 
 router.get(
   "/proximo-protocolo",
+  publica,
   rota(async (_req, res) => {
     res.json({ protocolo: await proximoProtocolo() });
   }),
@@ -140,6 +141,7 @@ async function registrarCotacao(b: Payload, files: Express.Multer.File[], origem
 // Portal de Cotação Multi-Itens (página Orçamento)
 router.post(
   "/",
+  publica,
   upload.array("arquivos"),
   rota(async (req, res) => {
     const files = arquivosDe(req);

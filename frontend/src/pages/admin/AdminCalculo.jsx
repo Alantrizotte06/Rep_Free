@@ -2181,13 +2181,13 @@ const erroDoItem = (it) => {
 };
 
 /** Protocolo que a próxima cotação vai receber (site ou painel), atualizado enquanto o formulário está aberto. */
-function useProximoProtocolo() {
+function useProximoProtocolo(token) {
   const [protocolo, setProtocolo] = useState(null);
   useEffect(() => {
     let ativo = true;
     const buscar = () =>
       adminApi
-        .proximoProtocolo()
+        .proximoProtocolo(token)
         .then((r) => ativo && setProtocolo(r.protocolo))
         .catch(() => {});
     buscar();
@@ -2198,12 +2198,12 @@ function useProximoProtocolo() {
       clearInterval(timer);
       window.removeEventListener("focus", buscar);
     };
-  }, []);
+  }, [token]);
   return protocolo;
 }
 
-function NovaCotacao({ token, parametros, onCriada, onFechar }) {
-  const protocoloPrevisto = useProximoProtocolo();
+function NovaCotacao({ token, parametros, somenteAdmin, onCriada, onFechar }) {
+  const protocoloPrevisto = useProximoProtocolo(token);
   const [cliente, setCliente] = useState({ empresa: "", nome: "", email: "", telefone: "" });
   const [canal, setCanal] = useState("telefone");
   const [urgencia, setUrgencia] = useState(Object.keys(parametros.comercial.urgencia)[0] || "Padrão");
@@ -2262,7 +2262,13 @@ function NovaCotacao({ token, parametros, onCriada, onFechar }) {
     <Modal
       largo
       titulo="Nova cotação"
-      descricao={protocoloPrevisto ? `Protocolo previsto: ${protocoloPrevisto} (confirmado ao salvar)` : "Numeração da mesma sequência da página de Orçamento"}
+      descricao={
+        protocoloPrevisto
+          ? `Protocolo previsto: ${protocoloPrevisto} (confirmado ao salvar)`
+          : somenteAdmin
+            ? "Numeração sequencial por ano (CQ-AAAA-NNNNN)"
+            : "Numeração da mesma sequência da página de Orçamento"
+      }
       icone="note_add"
       onFechar={onFechar}
     >
@@ -2272,7 +2278,9 @@ function NovaCotacao({ token, parametros, onCriada, onFechar }) {
           <span className="text-sm text-on-surface-variant">Próximo número da sequência:</span>
           <span className="font-label-code text-sm font-bold tracking-wide text-secondary">{protocoloPrevisto || "…"}</span>
           <span className="w-full text-xs text-on-surface-variant">
-            Site e painel compartilham a numeração: se um cliente enviar uma cotação antes de você salvar, esta recebe o número seguinte.
+            {somenteAdmin
+              ? "Se outra pessoa da equipe salvar uma cotação antes de você, esta recebe o número seguinte."
+              : "Site e painel compartilham a numeração: se um cliente enviar uma cotação antes de você salvar, esta recebe o número seguinte."}
           </span>
         </div>
 
@@ -2458,7 +2466,7 @@ function NovaCotacao({ token, parametros, onCriada, onFechar }) {
   );
 }
 
-function AbaCotacoes({ token, parametros }) {
+function AbaCotacoes({ token, parametros, somenteAdmin }) {
   const [cotacoes, setCotacoes] = useState(null);
   const [erro, setErro] = useState(null);
   const [busca, setBusca] = useState("");
@@ -2498,7 +2506,9 @@ function AbaCotacoes({ token, parametros }) {
       <Icone nome="note_add" className="text-[18px]" /> Nova cotação
     </button>
   );
-  const modalNova = novaAberta && <NovaCotacao token={token} parametros={parametros} onCriada={aoCriar} onFechar={fecharNova} />;
+  const modalNova = novaAberta && (
+    <NovaCotacao token={token} parametros={parametros} somenteAdmin={somenteAdmin} onCriada={aoCriar} onFechar={fecharNova} />
+  );
 
   const carregar = useCallback(() => {
     setRecarregando(true);
@@ -2560,7 +2570,15 @@ function AbaCotacoes({ token, parametros }) {
   if (cotacoes.length === 0)
     return (
       <>
-        <Vazio icone="inbox" titulo="Nenhuma cotação recebida ainda" texto="As cotações enviadas pela página de Orçamento ou abertas aqui no painel aparecem nesta aba.">
+        <Vazio
+          icone="inbox"
+          titulo={somenteAdmin ? "Nenhuma cotação ainda" : "Nenhuma cotação recebida ainda"}
+          texto={
+            somenteAdmin
+              ? "Abra a primeira cotação pelo botão abaixo: cliente, itens e anexos. O preço é calculado com os parâmetros do painel."
+              : "As cotações enviadas pela página de Orçamento ou abertas aqui no painel aparecem nesta aba."
+          }
+        >
           {botaoNova}
         </Vazio>
         {modalNova}
@@ -2637,7 +2655,11 @@ function AbaCotacoes({ token, parametros }) {
         </div>
       </div>
 
-      {criada && <Alerta ok>Cotação {criada} aberta. A página de Orçamento segue a numeração a partir dela.</Alerta>}
+      {criada && (
+        <Alerta ok>
+          Cotação {criada} aberta.{!somenteAdmin && " A página de Orçamento segue a numeração a partir dela."}
+        </Alerta>
+      )}
       {erro && <Alerta ok={false}>{erro}</Alerta>}
 
       {lista.length === 0 ? (
@@ -2684,7 +2706,7 @@ const ABAS = [
 ];
 
 /** Cabeçalho no padrão do site (mesma barra, logo e botões), com as ações do painel. */
-function CabecalhoAdmin({ onSair }) {
+function CabecalhoAdmin({ onSair, somenteAdmin }) {
   const [rolado, setRolado] = useState(false);
   useEffect(() => {
     const onScroll = () => setRolado(window.scrollY > 8);
@@ -2701,7 +2723,7 @@ function CabecalhoAdmin({ onSair }) {
     >
       <div className="rh-barra max-w-7xl mx-auto px-4 sm:px-margin flex items-center justify-between gap-space-md">
         <div className="flex items-center gap-space-md min-w-0">
-          <Link className="rh-logo flex items-center shrink-0 focus:outline-none" to="/">
+          <Link className="rh-logo flex items-center shrink-0 focus:outline-none" to={somenteAdmin ? "/admin/calculo" : "/"}>
             <img alt="RepSeal Vedações Industriais" className="h-12 w-auto object-contain rounded-md" src="/img/logo_horizontal.png" />
           </Link>
           <span className="hidden md:inline-flex items-center gap-space-xs border-l border-border-subtle pl-space-md font-headline-sm text-body-sm font-semibold text-on-surface-variant">
@@ -2710,13 +2732,15 @@ function CabecalhoAdmin({ onSair }) {
           </span>
         </div>
         <div className="flex items-center gap-space-sm">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center gap-space-xs px-space-sm py-space-xs rounded-lg bg-surface-container text-primary font-headline-sm text-body-sm hover:bg-surface-container-high transition-colors"
-          >
-            <Icone nome="language" className="text-[18px] text-secondary" />
-            <span className="hidden sm:inline">Ver site</span>
-          </Link>
+          {!somenteAdmin && (
+            <Link
+              to="/"
+              className="inline-flex items-center justify-center gap-space-xs px-space-sm py-space-xs rounded-lg bg-surface-container text-primary font-headline-sm text-body-sm hover:bg-surface-container-high transition-colors"
+            >
+              <Icone nome="language" className="text-[18px] text-secondary" />
+              <span className="hidden sm:inline">Ver site</span>
+            </Link>
+          )}
           <ThemeToggle />
           {onSair && (
             <button
@@ -2737,7 +2761,7 @@ function CabecalhoAdmin({ onSair }) {
 const fundoPagina =
   "min-h-screen bg-surface bg-[radial-gradient(1200px_500px_at_100%_-10%,rgba(16,185,129,0.08),transparent),radial-gradient(900px_400px_at_-10%_0%,rgba(0,50,30,0.06),transparent)]";
 
-export default function AdminCalculo() {
+export default function AdminCalculo({ somenteAdmin = false }) {
   usePageMeta("Painel de Cálculo", "bg-surface font-body-md text-on-surface antialiased");
   const [token, setToken] = useState(() => sessionStorage.getItem(CHAVE_TOKEN) || "");
   const [tokenDigitado, setTokenDigitado] = useState("");
@@ -2776,7 +2800,7 @@ export default function AdminCalculo() {
   if (!token || (erro && !parametros)) {
     return (
       <div className={fundoPagina}>
-        <CabecalhoAdmin />
+        <CabecalhoAdmin somenteAdmin={somenteAdmin} />
         <main className="flex items-center justify-center px-4 py-space-2xl">
           <div className="w-full max-w-sm">
             <form onSubmit={entrar} className="overflow-hidden rounded-2xl border border-border-subtle bg-surface-card shadow-xl">
@@ -2817,7 +2841,7 @@ export default function AdminCalculo() {
   if (!parametros)
     return (
       <div className={fundoPagina}>
-        <CabecalhoAdmin onSair={sair} />
+        <CabecalhoAdmin onSair={sair} somenteAdmin={somenteAdmin} />
         <main>
           <Carregando />
         </main>
@@ -2826,7 +2850,7 @@ export default function AdminCalculo() {
 
   return (
     <div className={fundoPagina}>
-      <CabecalhoAdmin onSair={sair} />
+      <CabecalhoAdmin onSair={sair} somenteAdmin={somenteAdmin} />
       <section className="max-w-7xl mx-auto px-4 sm:px-margin pt-space-lg sm:pt-space-xl">
         <div className="flex flex-col gap-space-md lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
@@ -2875,7 +2899,7 @@ export default function AdminCalculo() {
         </div>
       </section>
       <main className="max-w-7xl mx-auto px-4 sm:px-margin py-space-lg sm:py-space-xl">
-        {aba === "cotacoes" && <AbaCotacoes token={token} parametros={parametros} />}
+        {aba === "cotacoes" && <AbaCotacoes token={token} parametros={parametros} somenteAdmin={somenteAdmin} />}
         {aba === "parametros" && (
           <AbaParametros token={token} parametros={parametros} setParametros={setParametros} onSalvo={carregar} />
         )}

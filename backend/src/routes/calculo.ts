@@ -3,7 +3,7 @@ import { calcularCotacao, custoHoraMaquina, paraCliente, type ItemEntrada } from
 import { ParametrosInvalidos } from "../calculo/parametros.ts";
 import { atualizarBucha, buchasCompativeis, criarBucha, excluirBucha, listarBuchas, pedidosDaBucha } from "../calculo/buchas.ts";
 import { carregarParametros, restaurarPadrao, salvarParametros } from "../calculo/repositorio.ts";
-import { HttpError, obj, rota, somenteAdmin, txt } from "../util.ts";
+import { HttpError, obj, publica, rota, somenteAdmin, txt } from "../util.ts";
 
 const router = Router();
 
@@ -17,6 +17,7 @@ function lerItens(body: unknown): { itens: ItemEntrada[]; urgencia: string } {
 // Público: estimativa de preço para a página de Orçamento (sem expor custos internos)
 router.post(
   "/estimativa",
+  publica,
   rota(async (req, res) => {
     const { itens, urgencia } = lerItens(req.body);
     const r = calcularCotacao(itens, (await carregarParametros()).parametros, urgencia);

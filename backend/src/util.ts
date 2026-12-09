@@ -1,5 +1,5 @@
 import type { NextFunction, Request, RequestHandler, Response } from "express";
-import { ADMIN_TOKEN } from "./config.ts";
+import { ADMIN_TOKEN, SOMENTE_ADMIN } from "./config.ts";
 
 export class HttpError extends Error {
   status: number;
@@ -56,4 +56,10 @@ export function somenteAdmin(req: Request, _res: Response, next: NextFunction): 
   if (!ADMIN_TOKEN) return next(new HttpError(403, "Consulta desabilitada: defina ADMIN_TOKEN no servidor."));
   if (req.get("authorization") !== `Bearer ${ADMIN_TOKEN}`) return next(new HttpError(401, "Não autorizado."));
   next();
+}
+
+/** Rotas usadas pelo site público: abertas normalmente; no modo SOMENTE_ADMIN exigem o ADMIN_TOKEN. */
+export function publica(req: Request, res: Response, next: NextFunction): void {
+  if (!SOMENTE_ADMIN) return next();
+  somenteAdmin(req, res, next);
 }

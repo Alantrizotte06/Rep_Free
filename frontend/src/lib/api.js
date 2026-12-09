@@ -25,6 +25,8 @@ const json = (method, body, token) => ({
 const auth = (token) => ({ headers: { Authorization: `Bearer ${token}` } });
 
 export const api = {
+  /** Configuração do servidor: { somenteAdmin } (modo em que só o painel /admin é usado). */
+  config: () => request("/config"),
   enviarContato: (payload) =>
     request("/contatos", {
       method: "POST",
@@ -53,7 +55,7 @@ export const adminApi = {
   excluirBucha: (token, id) => request(`/calculo/buchas/${id}`, json("DELETE", undefined, token)),
   cotacoes: (token) => request("/cotacoes", auth(token)),
   /** Próximo protocolo da sequência (a mesma usada pela página de Orçamento). */
-  proximoProtocolo: () => request("/cotacoes/proximo-protocolo"),
+  proximoProtocolo: (token) => request("/cotacoes/proximo-protocolo", auth(token)),
   /** Abre uma cotação pelo painel (cliente, itens e anexos); devolve a cotação completa, já com o protocolo. */
   criarCotacao: (token, payload, files) => multipart("/cotacoes/admin", payload, files, token),
   /**

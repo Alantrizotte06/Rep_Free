@@ -2,13 +2,14 @@ import { Router } from "express";
 import { todos, transacao } from "../db.ts";
 import type { AnexoResumo, SolicitacaoUsinagem } from "../types/models.ts";
 import { arquivosDe, descartarArquivos, salvarAnexos, upload } from "../upload.ts";
-import { exigir, lerPayload, rota, somenteAdmin, txt, validarEmail } from "../util.ts";
+import { exigir, lerPayload, publica, rota, somenteAdmin, txt, validarEmail } from "../util.ts";
 
 const router = Router();
 
 // Formulário "Especificações da Vedação" da página Usinagem sob Medida
 router.post(
   "/",
+  publica,
   upload.array("arquivos"),
   rota(async (req, res) => {
     const files = arquivosDe(req);

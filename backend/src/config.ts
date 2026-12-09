@@ -12,6 +12,9 @@ export const FRONTEND_DIST = path.resolve(ROOT_DIR, "../frontend/dist");
 export const PORT = Number(process.env.PORT) || 3001;
 // Token exigido para consultar os registros (rotas GET administrativas).
 export const ADMIN_TOKEN = process.env.ADMIN_TOKEN || "";
+// Modo "somente admin": o cliente usa só o painel /admin/calculo. O site público (páginas, formulários e
+// estimativa de preço) fica desligado: as páginas redirecionam para o painel e as rotas públicas exigem o token.
+export const SOMENTE_ADMIN = /^(1|true|sim)$/i.test((process.env.SOMENTE_ADMIN || "").trim());
 
 // PostgreSQL / Supabase: string de conexão (Supabase > Project Settings > Database > Connection string).
 export const DATABASE_URL = process.env.DATABASE_URL || "";
